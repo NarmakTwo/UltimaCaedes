@@ -337,7 +337,8 @@ public class StaticSceneOptimizer : MonoSingleton<StaticSceneOptimizer>
 			}
 			Bounds bounds = meshRenderer.bounds;
 			ushort index = bakedDataAsset.mrMeshIndices[i];
-			meshRenderer.GetComponent<MeshFilter>().sharedMesh = bakedDataAsset.bakedMeshes[index];
+			Mesh bakedMesh = bakedDataAsset.bakedMeshes[index];
+			meshRenderer.GetComponent<MeshFilter>().sharedMesh = bakedMesh;
 			int firstSubMesh = bakedDataAsset.firstSubMesh[i];
 			SetStaticBatchInfo(meshRenderer, firstSubMesh, 1);
 			GameObject gameObject = meshRenderer.gameObject;
@@ -354,6 +355,14 @@ public class StaticSceneOptimizer : MonoSingleton<StaticSceneOptimizer>
 				if (layer == outdoorLayer)
 				{
 					gameObject.layer = outdoorBakedLayer;
+				}
+			}
+			if (bakedMesh != null && firstSubMesh >= 0 && firstSubMesh < bakedMesh.subMeshCount)
+			{
+				Bounds subBounds = bakedMesh.GetSubMesh(firstSubMesh).bounds;
+				if (subBounds.size.sqrMagnitude > 0f)
+				{
+					bounds = subBounds;
 				}
 			}
 			meshRenderer.bounds = bounds;

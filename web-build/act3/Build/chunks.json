@@ -4,12 +4,12 @@
   "compression": "gzip",
   "streamingAssetsUrl": "../assets",
   "runtime": {
-    "hash": "7c89861e03bb2234",
-    "rawSize": 63938686,
-    "compressedSize": 17509757,
+    "hash": "76b1932cd99c95e1",
+    "rawSize": 63939954,
+    "compressedSize": 17510738,
     "compression": "gzip",
     "parts": [
-      "../assets/runtime-7c89861e03bb2234.pak.gz"
+      "../assets/runtime-76b1932cd99c95e1.pak.gz"
     ],
     "entries": [
       {
@@ -21,16 +21,16 @@
       {
         "kind": "wasm",
         "name": "runtime.wasm",
-        "size": 63449359,
+        "size": 63450627,
         "mime": "application/wasm"
       }
     ]
   },
   "data": {
     "file": "act3.data",
-    "size": 504121438,
-    "compressedSize": 394026446,
-    "hash": "588b958cf187abf32a10638f",
+    "size": 515933160,
+    "compressedSize": 402735467,
+    "hash": "fd6db582950c2a5ca994f0d4",
     "compression": "gzip",
     "parts": [
       "act3.data.gz.part0",
