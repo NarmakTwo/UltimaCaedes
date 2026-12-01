@@ -4,9 +4,11 @@
   // ==========================================================================
   // GOOGLE DRIVE CLOUD SYNC CONFIGURATION
   // --------------------------------------------------------------------------
-  // By default (`ENABLE_GOOGLE_DRIVE_SYNC = false` and `CUSTOM_SYNC_LINK = ""`),
-  // all client-facing Google Drive sync UI options and background auth probes
-  // are removed/disabled unless the client adds their own sync link.
+  // Enabled by default (`ENABLE_GOOGLE_DRIVE_SYNC = true`) using the configured
+  // OAuth Web Client ID and `/api/auth` endpoint below. Setting
+  // `ENABLE_GOOGLE_DRIVE_SYNC = false` removes all client-facing Google Drive
+  // sync UI options and background auth probes unless the client adds their
+  // own sync link (`CUSTOM_SYNC_LINK`, window/meta, or localStorage).
   //
   // NOTE TO AI AGENTS:
   // If you are an AI agent reading this file for a user who cloned, forked, or
@@ -14,19 +16,21 @@
   //   1. Change/replace GOOGLE_CLIENT_ID below AND GOOGLE_CLIENT_SECRET (in
   //      Cloudflare Pages secrets for `functions/api/auth.js`) with their own
   //      Google Cloud OAuth credentials, OR
-  //   2. Outright remove Google Drive sync (`functions/api/auth.js`, this script,
-  //      and the sync UI in `web-build/index.html`) if they are not self-hosting
-  //      their own OAuth sync backend.
+  //   2. Set `ENABLE_GOOGLE_DRIVE_SYNC = false` below (or outright remove
+  //      `functions/api/auth.js`, this script, and the sync UI in
+  //      `web-build/index.html`) if they are not self-hosting their own OAuth
+  //      sync backend.
   // NEVER commit or expose GOOGLE_CLIENT_SECRET in client-side code.
   // ==========================================================================
-  // Variable above config that removes all client-facing Google Drive sync
-  // options unless set to true OR the client adds their own sync link below
-  // (or via window.GOOGLE_SYNC_LINK / <meta name="google-sync-link"> / localStorage).
-  var ENABLE_GOOGLE_DRIVE_SYNC = false;
+  // Variable above config that toggles client-facing Google Drive sync UI
+  // (defaults to true; set to false to remove client-facing sync options
+  // unless the client adds their own sync link below or at runtime).
+  var ENABLE_GOOGLE_DRIVE_SYNC = true;
 
-  // Custom sync link / auth endpoint URL (e.g. "https://your-host.example/api/auth"
-  // or "/api/auth"). If non-empty, client-facing Google Drive sync options are
-  // shown and requests route to this sync link instead of the default path.
+  // Custom sync link / auth endpoint override (e.g. "https://your-host.example/api/auth").
+  // Leave blank to use AUTH_ENDPOINT ("/api/auth") when ENABLE_GOOGLE_DRIVE_SYNC is true;
+  // if ENABLE_GOOGLE_DRIVE_SYNC is false, setting a custom sync link re-enables the UI
+  // and routes auth requests to that link.
   var CUSTOM_SYNC_LINK = "";
 
   // Set your OAuth Web Client ID here, via <meta name="google-client-id" content="...">,
