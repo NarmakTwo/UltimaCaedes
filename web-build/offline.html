@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ULTRAKILL // OFFLINE DOWNLOADER</title>
+  <style>
+    @font-face {
+      font-family: "VCR OSD Mono";
+      src: url("./assets/VCR_OSD_MONO.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --uk-bg: #000000;
+      --uk-panel: #070405;
+      --uk-surface: #0d0d0d;
+      --uk-hover: #1a1a1a;
+      --uk-ink: #ffffff;
+      --uk-muted: #a6a6a6;
+      --uk-border: #3d3d3d;
+      --uk-gold: #ffaf00;
+      --uk-red: #d9141e;
+      --uk-red-bright: #ff2e38;
+      --uk-ok: #4cff00;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--uk-bg);
+      color: var(--uk-ink);
+      font-family: "VCR OSD Mono", "Consolas", "Lucida Console", monospace;
+      line-height: 1.35;
+      -webkit-font-smoothing: none;
+    }
+
+    body {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        var(--uk-bg);
+      padding: 20px 14px 40px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .shell {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-box {
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-panel);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--uk-gold);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .panel {
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-panel);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--uk-gold);
+      border-bottom: 1px solid var(--uk-border);
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .uk-btn {
+      appearance: none;
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-surface);
+      color: var(--uk-ink);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .uk-btn:hover:not(:disabled) {
+      background: var(--uk-hover);
+      border-color: var(--uk-gold);
+      color: var(--uk-gold);
+    }
+
+    .uk-btn.is-active, .uk-btn.is-primary {
+      border-color: var(--uk-gold);
+      background: rgba(255, 175, 0, 0.18);
+      color: var(--uk-gold);
+    }
+
+    .uk-btn.is-danger {
+      border-color: var(--uk-red);
+      color: var(--uk-red-bright);
+    }
+
+    .uk-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .uk-btn.is-sm {
+      padding: 4px 9px;
+      font-size: 11px;
+      border-width: 1px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chapter-box {
+      border: 1px solid var(--uk-border);
+      background: var(--uk-surface);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chapter-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--uk-gold);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .mission-drawer {
+      border-top: 1px solid #242424;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mission-drawer[hidden] { display: none; }
+
+    .layer-tag {
+      font-size: 10px;
+      color: var(--uk-gold);
+      letter-spacing: 0.1em;
+    }
+
+    .mission-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 5px 10px;
+    }
+
+    .mission-chk {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--uk-ink);
+      cursor: pointer;
+    }
+
+    .slider-wrap {
+      border: 1px solid var(--uk-border);
+      background: var(--uk-surface);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    input[type="range"].uk-slider {
+      width: 100%;
+      accent-color: var(--uk-gold);
+      cursor: pointer;
+    }
+
+    .slider-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--uk-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    .stat-cell {
+      border: 1px solid var(--uk-border);
+      background: var(--uk-surface);
+      padding: 8px 10px;
+    }
+
+    .stat-k {
+      font-size: 10px;
+      color: var(--uk-muted);
+      letter-spacing: 0.1em;
+    }
+
+    .stat-v {
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      border: 2px solid var(--uk-ink);
+      background: #000000;
+      padding: 2px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--uk-red);
+      transition: width 80ms linear;
+    }
+
+    .note {
+      font-size: 11px;
+      color: var(--uk-muted);
+      line-height: 1.45;
+    }
+
+    .note strong { color: var(--uk-gold); }
+    .status-ok { color: var(--uk-ok); }
+    .status-err { color: var(--uk-red-bright); }
+    code { color: var(--uk-gold); font-family: inherit; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="header-box">
+      <div>
+        <h1 class="title">ULTRAKILL // OFFLINE PORTABLE BUILDER</h1>
+        <div class="subtitle">DUAL-FILE (.UKPAK + LAUNCHER) &amp; SINGLE-FILE BASE64 HTML</div>
+      </div>
+      <div class="row">
+        <a class="uk-btn" href="./index.html">MAIN GAME</a>
+        <a class="uk-btn" href="./launcher.html">OPEN .PAK LAUNCHER</a>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="row">
+        <div class="tabs" role="tablist">
+          <button type="button" class="uk-btn is-active" id="tab-pak">DUAL-FILE (.UKPAK + LAUNCHER)</button>
+          <button type="button" class="uk-btn" id="tab-single">SINGLE-FILE HTML (BASE64 CHUNKS)</button>
+        </div>
+        <a class="uk-btn is-sm" id="btn-dl-launcher" href="./launcher.html" download="ULTRAKILL-Launcher.html">DOWNLOAD LAUNCHER.HTML</a>
+      </div>
+      <div class="note" id="mode-desc"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>1 // SELECT CHAPTERS &amp; MISSIONS</span>
+        <div class="row" style="gap: 6px;">
+          <button type="button" class="uk-btn is-sm" id="btn-sel-all">ALL</button>
+          <button type="button" class="uk-btn is-sm" id="btn-sel-campaign">CAMPAIGN</button>
+          <button type="button" class="uk-btn is-sm" id="btn-sel-prelude">PRELUDE</button>
+          <button type="button" class="uk-btn is-sm" id="btn-sel-none">NONE</button>
+        </div>
+      </div>
+      <div id="chapters-picker" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      <div class="note">
+        <strong>NOTE ON INDIVIDUAL MISSIONS:</strong> Selecting individual missions inside a chapter filters the offline launcher menu to only those levels, while downloading the required chapter pack(s). To strip unused levels out of Unity's <code>.data</code> binary itself, use the local CLI target: <code>python build_web.py --target dual-pak --chapters prelude act2 --scenes "Level 8-4"</code>.
+      </div>
+    </section>
+
+    <section class="panel" id="compression-panel">
+      <h2 class="panel-title">2 // .UKPAK COMPRESSION &amp; UNPACK SPEED</h2>
+      <div class="slider-wrap">
+        <div class="row">
+          <span style="font-size: 13px; color: var(--uk-gold);" id="slider-label">LEVEL 6 — BALANCED DEFLATE</span>
+          <span style="font-size: 11px; color: var(--uk-muted);" id="slider-sub">Good balance of file size and fast block unpacking.</span>
+        </div>
+        <input type="range" class="uk-slider" id="pak-level" min="0" max="10" step="1" value="6">
+        <div class="slider-ends">
+          <span>0: NO COMPRESSION (INSTANT UNPACK)</span>
+          <span>1–9: DEFLATE (SMALLER)</span>
+          <span>10: ULTRA LZMA (SMALLEST / SLOW)</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">3 // BUILD &amp; DOWNLOAD</h2>
+      <div class="stats-bar" id="summary-stats"></div>
+      <div class="row">
+        <div class="row">
+          <button type="button" class="uk-btn is-primary" id="btn-build">DOWNLOAD .UKPAK BUNDLE</button>
+          <button type="button" class="uk-btn is-danger" id="btn-cancel" hidden>CANCEL</button>
+        </div>
+        <a class="uk-btn" id="btn-open-launcher-2" href="./launcher.html">LAUNCH EXISTING .UKPAK</a>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="dl-progress"></div>
+      </div>
+      <div class="note" id="dl-status">SELECT CHAPTERS ABOVE AND CLICK DOWNLOAD.</div>
+    </section>
+  </main>
+
+  <script src="./assets/chapters.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var DEFS = window.ULTRAKILL_CHAPTER_DEFS || [];
+      var params = new URLSearchParams(window.location.search);
+      var initialMode = (params.get("mode") === "single" || window.location.hash === "#single") ? "single" : "pak";
+
+      var state = {
+        mode: initialMode,
+        manifests: {},
+        selectedScenes: {}, // { chId: Set<sceneName> }
+        expanded: {},
+        pakLevel: 6,
+        busy: false,
+        cancelled: false
+      };
+
+      DEFS.forEach(function (ch) {
+        var set = new Set();
+        ch.layers.forEach(function (l) { l.levels.forEach(function (lv) { set.add(lv.scene); }); });
+        state.selectedScenes[ch.id] = set;
+      });
+
+      var tabPak = document.getElementById("tab-pak");
+      var tabSingle = document.getElementById("tab-single");
+      var modeDesc = document.getElementById("mode-desc");
+      var compressionPanel = document.getElementById("compression-panel");
+      var pakSlider = document.getElementById("pak-level");
+      var sliderLabel = document.getElementById("slider-label");
+      var sliderSub = document.getElementById("slider-sub");
+      var chaptersPicker = document.getElementById("chapters-picker");
+      var summaryStats = document.getElementById("summary-stats");
+      var btnBuild = document.getElementById("btn-build");
+      var btnCancel = document.getElementById("btn-cancel");
+      var dlProgress = document.getElementById("dl-progress");
+      var dlStatus = document.getElementById("dl-status");
+
+      function fmtBytes(n) {
+        n = Number(n) || 0;
+        if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + " GiB";
+        if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MiB";
+        if (n >= 1024) return (n / 1024).toFixed(1) + " KiB";
+        return n + " B";
+      }
+
+      function setStatus(msg, cls) {
+        dlStatus.textContent = msg;
+        dlStatus.className = "note" + (cls ? (" " + cls) : "");
+      }
+
+      function allChapterScenes(ch) {
+        var arr = [];
+        ch.layers.forEach(function (l) { l.levels.forEach(function (lv) { arr.push(lv.scene); }); });
+        return arr;
+      }
+
+      function activeChapters() {
+        return DEFS.filter(function (ch) { return state.selectedScenes[ch.id].size > 0; }).map(function (c) { return c.id; });
+      }
+
+      function sliderMeta(lvl) {
+        lvl = Number(lvl);
+        if (lvl === 0) return { label: "LEVEL 0 — NO COMPRESSION (STORE)", sub: "Zero decompression delay on launch (File.slice directly), largest .ukpak.", codec: "store", ratio: 1.0 };
+        if (lvl <= 3) return { label: "LEVEL " + lvl + " — FAST DEFLATE", sub: "Fast compression & very fast unpacking.", codec: "deflate", ratio: 0.78 - lvl * 0.02 };
+        if (lvl <= 6) return { label: "LEVEL " + lvl + " — BALANCED DEFLATE", sub: "Balanced size and fast block unpacking.", codec: "deflate", ratio: 0.72 - (lvl - 4) * 0.015 };
+        if (lvl <= 9) return { label: "LEVEL " + lvl + " — HIGH DEFLATE", sub: "Compact size (~matching server .gz chunks), standard unpack speed.", codec: "deflate", ratio: 0.68 - (lvl - 7) * 0.01 };
+        return { label: "LEVEL 10 — SUPER DUPER COMPRESSED (LZMA)", sub: "Smallest .ukpak (~20–30% smaller than gzip), slowest pack & unpack in browser.", codec: "lzma", ratio: 0.50 };
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        tabPak.classList.toggle("is-active", m === "pak");
+        tabSingle.classList.toggle("is-active", m === "single");
+        compressionPanel.hidden = (m !== "pak");
+        btnBuild.textContent = m === "pak" ? "DOWNLOAD .UKPAK BUNDLE" : "DOWNLOAD SINGLE-FILE .HTML";
+        modeDesc.innerHTML = m === "pak"
+          ? "<strong>DUAL-FILE MODE:</strong> Downloads one customizable <code>.ukpak</code> data file + the lightweight standalone <code>ULTRAKILL-Launcher.html</code> (&lt;150 KiB). Works offline via <code>file://</code> without browser HTML size/string crashes."
+          : "<strong>SINGLE-FILE HTML MODE:</strong> Packs all selected chapters directly into one self-contained <code>.html</code> file using hundreds of <code>2 MiB</code> Base64 <code>&lt;script&gt;</code> chunk tags (~33% Base64 overhead). Tip: desktop 64-bit Chromium recommended; large multi-chapter HTMLs work best via Save File Picker.";
+        updateSummary();
+      }
+
+      tabPak.addEventListener("click", function () { if (!state.busy) setMode("pak"); });
+      tabSingle.addEventListener("click", function () { if (!state.busy) setMode("single"); });
+
+      pakSlider.addEventListener("input", function () {
+        state.pakLevel = Number(this.value);
+        var info = sliderMeta(state.pakLevel);
+        sliderLabel.textContent = info.label;
+        sliderSub.textContent = info.sub;
+        updateSummary();
+      });
+
+      document.getElementById("btn-sel-all").addEventListener("click", function () {
+        if (state.busy) return;
+        DEFS.forEach(function (ch) { state.selectedScenes[ch.id] = new Set(allChapterScenes(ch)); });
+        renderChaptersPicker();
+      });
+      document.getElementById("btn-sel-campaign").addEventListener("click", function () {
+        if (state.busy) return;
+        DEFS.forEach(function (ch) {
+          state.selectedScenes[ch.id] = ch.id === "secrets" ? new Set() : new Set(allChapterScenes(ch));
+        });
+        renderChaptersPicker();
+      });
+      document.getElementById("btn-sel-prelude").addEventListener("click", function () {
+        if (state.busy) return;
+        DEFS.forEach(function (ch) {
+          state.selectedScenes[ch.id] = ch.id === "prelude" ? new Set(allChapterScenes(ch)) : new Set();
+        });
+        renderChaptersPicker();
+      });
+      document.getElementById("btn-sel-none").addEventListener("click", function () {
+        if (state.busy) return;
+        DEFS.forEach(function (ch) { state.selectedScenes[ch.id] = new Set(); });
+        renderChaptersPicker();
+      });
+
+      function updateSummary() {
+        var chIds = activeChapters();
+        var dlBytes = 0;
+        var rawBytes = 0;
+        var seenRuntimes = {};
+        var missions = 0;
+
+        chIds.forEach(function (cid) {
+          missions += state.selectedScenes[cid].size;
+          var m = state.manifests[cid];
+          if (m && m.data) {
+            dlBytes += m.data.compressedSize || 0;
+            rawBytes += m.data.size || 0;
+          }
+          if (m && m.runtime && !seenRuntimes[m.runtime.hash]) {
+            seenRuntimes[m.runtime.hash] = true;
+            dlBytes += m.runtime.compressedSize || 0;
+            rawBytes += m.runtime.rawSize || 0;
+          }
+        });
+
+        var estOut = 0;
+        if (state.mode === "pak") {
+          var meta = sliderMeta(state.pakLevel);
+          estOut = Math.round(rawBytes * meta.ratio);
+        } else {
+          estOut = Math.round(dlBytes * 1.34);
+        }
+
+        summaryStats.innerHTML = "";
+        [
+          ["CHAPTERS / MISSIONS", chIds.length + " CH / " + missions + " MISSIONS"],
+          ["NETWORK FETCH", dlBytes ? fmtBytes(dlBytes) : "--"],
+          ["UNPACKED DATA", rawBytes ? fmtBytes(rawBytes) : "--"],
+          [state.mode === "pak" ? "EST. .UKPAK SIZE" : "EST. .HTML SIZE", estOut ? fmtBytes(estOut) : "--"]
+        ].forEach(function (pair) {
+          var el = document.createElement("div");
+          el.className = "stat-cell";
+          el.innerHTML = "<div class='stat-k'></div><div class='stat-v'></div>";
+          el.querySelector(".stat-k").textContent = pair[0];
+          el.querySelector(".stat-v").textContent = pair[1];
+          summaryStats.appendChild(el);
+        });
+        btnBuild.disabled = state.busy || chIds.length === 0;
+      }
+
+      function renderChaptersPicker() {
+        chaptersPicker.innerHTML = "";
+        DEFS.forEach(function (ch) {
+          var totalLevels = allChapterScenes(ch).length;
+          var checkedCount = state.selectedScenes[ch.id].size;
+          var man = state.manifests[ch.id];
+          var sizeNote = man && man.data ? (fmtBytes(man.data.compressedSize) + " DL / " + fmtBytes(man.data.size) + " RAW") : "LOADING...";
+
+          var box = document.createElement("div");
+          box.className = "chapter-box";
+
+          var top = document.createElement("div");
+          top.className = "chapter-top";
+
+          var lbl = document.createElement("label");
+          lbl.className = "chk-label";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checkedCount === totalLevels;
+          cb.indeterminate = checkedCount > 0 && checkedCount < totalLevels;
+          cb.addEventListener("change", function () {
+            if (state.busy) { this.checked = !this.checked; return; }
+            state.selectedScenes[ch.id] = this.checked ? new Set(allChapterScenes(ch)) : new Set();
+            renderChaptersPicker();
+          });
+          var titleSpan = document.createElement("span");
+          titleSpan.textContent = ch.title + " (" + checkedCount + "/" + totalLevels + ")";
+          lbl.appendChild(cb);
+          lbl.appendChild(titleSpan);
+
+          var right = document.createElement("div");
+          right.className = "row";
+          var szSpan = document.createElement("span");
+          szSpan.className = "note";
+          szSpan.textContent = sizeNote;
+          var expBtn = document.createElement("button");
+          expBtn.type = "button";
+          expBtn.className = "uk-btn is-sm";
+          expBtn.textContent = state.expanded[ch.id] ? "HIDE MISSIONS" : "MISSIONS";
+          expBtn.addEventListener("click", function () {
+            state.expanded[ch.id] = !state.expanded[ch.id];
+            renderChaptersPicker();
+          });
+          right.appendChild(szSpan);
+          right.appendChild(expBtn);
+
+          top.appendChild(lbl);
+          top.appendChild(right);
+          box.appendChild(top);
+
+          var drawer = document.createElement("div");
+          drawer.className = "mission-drawer";
+          drawer.hidden = !state.expanded[ch.id];
+
+          ch.layers.forEach(function (layer) {
+            var lt = document.createElement("div");
+            lt.className = "layer-tag";
+            lt.textContent = layer.name;
+            drawer.appendChild(lt);
+
+            var mg = document.createElement("div");
+            mg.className = "mission-grid";
+            layer.levels.forEach(function (lv) {
+              var mLbl = document.createElement("label");
+              mLbl.className = "mission-chk";
+              var mCb = document.createElement("input");
+              mCb.type = "checkbox";
+              mCb.checked = state.selectedScenes[ch.id].has(lv.scene);
+              mCb.addEventListener("change", function () {
+                if (state.busy) { this.checked = !this.checked; return; }
+                if (this.checked) state.selectedScenes[ch.id].add(lv.scene);
+                else state.selectedScenes[ch.id].delete(lv.scene);
+                renderChaptersPicker();
+              });
+              var mTxt = document.createElement("span");
+              mTxt.textContent = lv.code + " // " + lv.label;
+              mLbl.appendChild(mCb);
+              mLbl.appendChild(mTxt);
+              mg.appendChild(mLbl);
+            });
+            drawer.appendChild(mg);
+          });
+
+          box.appendChild(drawer);
+          chaptersPicker.appendChild(box);
+        });
+        updateSummary();
+      }
+
+      // Compression Worker backed by vendored fflate + lzma_worker
+      var _compWorker = null;
+      var _compReqId = 0;
+      var _compPending = {};
+      var _workerLibsPromise = null;
+
+      async function getCompWorker() {
+        if (_compWorker) return _compWorker;
+        if (!_workerLibsPromise) {
+          _workerLibsPromise = Promise.all([
+            fetch("./assets/fflate.min.js").then(function (r) { return r.text(); }),
+            fetch("./assets/lzma_worker.min.js").then(function (r) { return r.text(); })
+          ]);
+        }
+        var libs = await _workerLibsPromise;
+        var src = [
+          libs[0],
+          libs[1],
+          "(function(){",
+          "  self.onmessage = function(ev){",
+          "    var m = ev.data || {};",
+          "    try {",
+          "      var inp = new Uint8Array(m.buf);",
+          "      var out;",
+          "      if (m.codec === 'deflate') {",
+          "        out = self.fflate.zlibSync(inp, { level: m.level });",
+          "      } else if (m.codec === 'lzma') {",
+          "        var arr = self.LZMA.compress(inp, 6);",
+          "        out = Uint8Array.from(arr);",
+          "      } else {",
+          "        out = inp;",
+          "      }",
+          "      self.postMessage({ id: m.id, ok: true, buf: out.buffer }, [out.buffer]);",
+          "    } catch (err) {",
+          "      self.postMessage({ id: m.id, ok: false, error: String(err && err.message || err) });",
+          "    }",
+          "  };",
+          "})();"
+        ].join("\n");
+        var w = new Worker(URL.createObjectURL(new Blob([src], { type: "application/javascript" })));
+        w.onmessage = function (ev) {
+          var d = ev.data || {};
+          var cb = _compPending[d.id];
+          if (!cb) return;
+          delete _compPending[d.id];
+          if (d.ok) cb.resolve(new Uint8Array(d.buf));
+          else cb.reject(new Error(d.error || "Compression failed"));
+        };
+        _compWorker = w;
+        return w;
+      }
+
+      async function compressBlock(u8, codec, level) {
+        if (codec === "store" || level === 0) return u8;
+        var w = await getCompWorker();
+        return new Promise(function (resolve, reject) {
+          var id = ++_compReqId;
+          _compPending[id] = { resolve: resolve, reject: reject };
+          var copy = u8.slice();
+          w.postMessage({ id: id, codec: codec, level: level, buf: copy.buffer }, [copy.buffer]);
+        });
+      }
+
+      function resolvePartUrl(chId, partPath) {
+        if (partPath.indexOf("../") === 0) return "./" + partPath.slice(3);
+        if (partPath.indexOf("/") === 0 || /^https?:\/\//i.test(partPath)) return partPath;
+        return "./" + chId + "/Build/" + partPath;
+      }
+
+      async function fetchPartsAsRawStream(chId, parts, compression) {
+        var idx = 0;
+        var reader = null;
+        var rawStream = new ReadableStream({
+          async pull(controller) {
+            while (true) {
+              if (state.cancelled) { controller.close(); return; }
+              if (!reader) {
+                if (idx >= parts.length) { controller.close(); return; }
+                var url = resolvePartUrl(chId, parts[idx++]);
+                var resp = await fetch(url);
+                if (!resp.ok) throw new Error("HTTP " + resp.status + " fetching " + url);
+                reader = resp.body.getReader();
+              }
+              var step = await reader.read();
+              if (step.done) { reader = null; continue; }
+              if (step.value && step.value.byteLength) {
+                controller.enqueue(step.value);
+                return;
+              }
+            }
+          }
+        });
+        return compression === "gzip" ? rawStream.pipeThrough(new DecompressionStream("gzip")) : rawStream;
+      }
+
+      async function fetchPartsConcatBytes(chId, parts) {
+        var bufs = [];
+        for (var i = 0; i < parts.length; i++) {
+          if (state.cancelled) throw new Error("Cancelled");
+          var url = resolvePartUrl(chId, parts[i]);
+          var r = await fetch(url);
+          if (!r.ok) throw new Error("HTTP " + r.status + " fetching " + url);
+          bufs.push(new Uint8Array(await r.arrayBuffer()));
+        }
+        return bufs;
+      }
+
+      function uint8ToB64(u8) {
+        var parts = [];
+        for (var i = 0; i < u8.length; i += 0x8000) {
+          parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)));
+        }
+        return btoa(parts.join(""));
+      }
+
+      async function openOutputSink(suggestedName, mimeType) {
+        if (typeof window.showSaveFilePicker === "function") {
+          var tPicker0 = Date.now();
+          try {
+            var ext = suggestedName.endsWith(".html") ? ".html" : ".ukpak";
+            var handle = await window.showSaveFilePicker({
+              suggestedName: suggestedName,
+              types: [{ description: "ULTRAKILL Offline Bundle", accept: { [mimeType]: [ext] } }]
+            });
+            var writable = await handle.createWritable();
+            return {
+              streaming: true,
+              write: function (data) { return writable.write(data); },
+              seek: function (pos) { return writable.seek(pos); },
+              close: function () { return writable.close(); },
+              abort: function () { return writable.abort(); }
+            };
+          } catch (err) {
+            // Only abort if a human dismissed an actual open picker dialog (>150ms); otherwise fall back to Blob download.
+            if (err && err.name === "AbortError" && (Date.now() - tPicker0) > 150) {
+              throw new Error("Cancelled");
+            }
+          }
+        }
+        var chunks = [];
+        return {
+          streaming: false,
+          chunks: chunks,
+          write: async function (data) { chunks.push(data); },
+          seek: async function () {},
+          close: async function () {
+            var blob = new Blob(chunks, { type: mimeType });
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = suggestedName;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function () {
+              URL.revokeObjectURL(a.href);
+              a.remove();
+            }, 4000);
+          },
+          abort: async function () { chunks.length = 0; }
+        };
+      }
+
+      async function buildDualPak(chIds) {
+        var meta = sliderMeta(state.pakLevel);
+        var level = state.pakLevel;
+        var codec = meta.codec;
+        var blockRawLimit = codec === "lzma" ? (2 * 1024 * 1024) : (8 * 1024 * 1024);
+        var HEADER_SLOT = 524288; // 512 KiB reserved fixed front header
+
+        var defaultName = chIds.length === DEFS.length ? "ultrakill-all.ukpak" : ("ultrakill-" + chIds.join("-") + ".ukpak");
+        var sink = await openOutputSink(defaultName, "application/octet-stream");
+
+        try {
+          var placeholder = new Uint8Array(HEADER_SLOT);
+          await sink.write(placeholder);
+          var cursor = HEADER_SLOT;
+
+          var header = {
+            format: "ukpak-v2",
+            createdAt: new Date().toISOString(),
+            compression: { level: level, codec: codec, label: meta.label },
+            selectedChapters: chIds,
+            selectedScenes: {},
+            shared: {},
+            runtimes: {},
+            chapters: {}
+          };
+          chIds.forEach(function (cid) {
+            header.selectedScenes[cid] = Array.from(state.selectedScenes[cid]);
+          });
+
+          // Estimate total raw units for progress bar
+          var totalRaw = 0;
+          var doneRaw = 0;
+          var seenRt = {};
+          chIds.forEach(function (cid) {
+            var m = state.manifests[cid];
+            if (m && m.data) totalRaw += m.data.size || 0;
+            if (m && m.runtime && !seenRt[m.runtime.hash]) {
+              seenRt[m.runtime.hash] = true;
+              totalRaw += m.runtime.rawSize || 0;
+            }
+          });
+          function bumpProgress(delta, msg) {
+            doneRaw += delta;
+            var pct = totalRaw > 0 ? Math.min(0.99, doneRaw / totalRaw) : 0;
+            dlProgress.style.width = (pct * 100).toFixed(1) + "%";
+            if (msg) setStatus(msg);
+          }
+
+          async function packByteArray(u8, label) {
+            if (codec === "store" || level === 0) {
+              var out = { rawSize: u8.byteLength, blocks: [{ offset: cursor, compSize: u8.byteLength, rawSize: u8.byteLength, codec: "store" }] };
+              await sink.write(u8);
+              cursor += u8.byteLength;
+              return out;
+            }
+            var blocks = [];
+            for (var pos = 0; pos < u8.byteLength; pos += blockRawLimit) {
+              if (state.cancelled) throw new Error("Cancelled");
+              var slice = u8.subarray(pos, Math.min(u8.byteLength, pos + blockRawLimit));
+              var comp = await compressBlock(slice, codec, level);
+              blocks.push({ offset: cursor, compSize: comp.byteLength, rawSize: slice.byteLength, codec: codec });
+              await sink.write(comp);
+              cursor += comp.byteLength;
+              setStatus(label + " (" + blocks.length + " BLOCKS)...");
+            }
+            return { rawSize: u8.byteLength, blocks: blocks };
+          }
+
+          async function packStream(stream, rawExpected, label) {
+            var reader = stream.getReader();
+            var blocks = [];
+            var acc = [];
+            var accLen = 0;
+            var blockNum = 0;
+            // For store (level 0), write 16 MiB slices straight through so offset/compSize stay tidy
+            var limit = codec === "store" ? (16 * 1024 * 1024) : blockRawLimit;
+
+            async function flushAcc() {
+              if (!accLen) return;
+              var merged = new Uint8Array(accLen);
+              var p = 0;
+              for (var i = 0; i < acc.length; i++) {
+                merged.set(acc[i], p);
+                p += acc[i].byteLength;
+              }
+              acc = [];
+              accLen = 0;
+              blockNum++;
+              var comp = await compressBlock(merged, codec, level);
+              blocks.push({ offset: cursor, compSize: comp.byteLength, rawSize: merged.byteLength, codec: codec });
+              await sink.write(comp);
+              cursor += comp.byteLength;
+              bumpProgress(merged.byteLength, label + " — BLOCK " + blockNum + " (" + fmtBytes(cursor) + " WRITTEN)");
+            }
+
+            while (true) {
+              if (state.cancelled) throw new Error("Cancelled");
+              var step = await reader.read();
+              if (step.done) break;
+              var chunk = step.value;
+              if (!chunk || !chunk.byteLength) continue;
+              var off = 0;
+              while (off < chunk.byteLength) {
+                var take = Math.min(limit - accLen, chunk.byteLength - off);
+                acc.push(chunk.subarray(off, off + take));
+                accLen += take;
+                off += take;
+                if (accLen >= limit) {
+                  await flushAcc();
+                }
+              }
+            }
+            await flushAcc();
+            return { rawSize: rawExpected, blocks: blocks };
+          }
+
+          // 1. Pack shared launcher assets (loader.js, font, splashscreen)
+          setStatus("FETCHING SHARED ASSETS (LOADER, FONT, SPLASH)...");
+          var loaderBytes = new Uint8Array(await (await fetch("./" + chIds[0] + "/Build/" + chIds[0] + ".loader.js")).arrayBuffer());
+          header.shared.loaderJs = await packByteArray(loaderBytes, "PACKING LOADER.JS");
+          var fontBytes = new Uint8Array(await (await fetch("./assets/VCR_OSD_MONO.ttf")).arrayBuffer());
+          header.shared.fontTtf = await packByteArray(fontBytes, "PACKING FONT");
+          var splashBytes = new Uint8Array(await (await fetch("./assets/splashscreen.webm")).arrayBuffer());
+          header.shared.splashWebm = await packByteArray(splashBytes, "PACKING SPLASHSCREEN");
+
+          // 2. Pack shared runtime(s)
+          for (var i = 0; i < chIds.length; i++) {
+            var cid = chIds[i];
+            var man = state.manifests[cid];
+            var rt = man.runtime;
+            if (rt && !header.runtimes[rt.hash]) {
+              setStatus("PACKING SHARED RUNTIME (" + rt.hash + ")...");
+              var rtStream = await fetchPartsAsRawStream(cid, rt.parts, rt.compression);
+              var rtPacked = await packStream(rtStream, rt.rawSize, "PACKING RUNTIME " + rt.hash);
+              header.runtimes[rt.hash] = {
+                rawSize: rt.rawSize,
+                entries: rt.entries,
+                blocks: rtPacked.blocks
+              };
+            }
+          }
+
+          // 3. Pack each selected chapter .data
+          for (var j = 0; j < chIds.length; j++) {
+            var chId = chIds[j];
+            var chMan = state.manifests[chId];
+            setStatus("FETCHING & PACKING CHAPTER " + chId.toUpperCase() + "...");
+            var dStream = await fetchPartsAsRawStream(chId, chMan.data.parts, chMan.data.compression);
+            var dPacked = await packStream(dStream, chMan.data.size, "PACKING " + chId.toUpperCase());
+            header.chapters[chId] = {
+              runtimeHash: chMan.runtime ? chMan.runtime.hash : "",
+              dataName: chMan.data.file,
+              rawSize: chMan.data.size,
+              blocks: dPacked.blocks
+            };
+          }
+
+          // Finalize fixed front header slot
+          var jsonBytes = new TextEncoder().encode(JSON.stringify(header));
+          if (12 + jsonBytes.byteLength > HEADER_SLOT) {
+            throw new Error("Manifest header exceeded 512 KiB slot (" + jsonBytes.byteLength + " bytes).");
+          }
+          var paddedHeader = new Uint8Array(HEADER_SLOT);
+          paddedHeader.fill(32); // ASCII space padding after JSON
+          paddedHeader.set([85, 75, 80, 65, 75, 50, 0, 0], 0); // "UKPAK2\0\0"
+          new DataView(paddedHeader.buffer).setUint32(8, HEADER_SLOT - 12, true);
+          paddedHeader.set(jsonBytes, 12);
+
+          if (sink.streaming) {
+            await sink.seek(0);
+            await sink.write(paddedHeader);
+          } else {
+            sink.chunks[0] = paddedHeader;
+          }
+          await sink.close();
+          dlProgress.style.width = "100%";
+          setStatus("COMPLETE! SAVED " + defaultName + " (" + fmtBytes(cursor) + "). OPEN WITH ULTRAKILL-Launcher.html!", "status-ok");
+        } catch (err) {
+          try { await sink.abort(); } catch (_) {}
+          throw err;
+        }
+      }
+
+      async function buildSingleFileHtml(chIds) {
+        var defaultName = chIds.length === DEFS.length ? "ULTRAKILL-offline.html" : ("ULTRAKILL-offline-" + chIds.join("-") + ".html");
+        var sink = await openOutputSink(defaultName, "text/html;charset=utf-8");
+
+        try {
+          setStatus("FETCHING LAUNCHER TEMPLATE...");
+          var shellHtml = await (await fetch("./launcher.html", { cache: "no-store" })).text();
+          var bodyIdx = shellHtml.lastIndexOf("</body>");
+          if (bodyIdx === -1) throw new Error("Invalid launcher.html template.");
+          var headPart = shellHtml.slice(0, bodyIdx);
+          var tailPart = shellHtml.slice(bodyIdx);
+
+          var enc = new TextEncoder();
+          await sink.write(enc.encode(headPart));
+
+          var manifest = {
+            format: "uk-single-v1",
+            createdAt: new Date().toISOString(),
+            compression: { level: 9, codec: "gzip", label: "GZIP BASE64 CHUNKS" },
+            selectedChapters: chIds,
+            selectedScenes: {},
+            bundles: {},
+            chapters: {}
+          };
+          chIds.forEach(function (cid) {
+            manifest.selectedScenes[cid] = Array.from(state.selectedScenes[cid]);
+          });
+
+          var SLICE_RAW = 2 * 1024 * 1024; // 2 MiB binary per <script> tag (~2.67 MiB Base64)
+          var totalDl = 0;
+          var doneDl = 0;
+          var seenRt = {};
+          chIds.forEach(function (cid) {
+            var m = state.manifests[cid];
+            if (m && m.data) totalDl += m.data.compressedSize || 0;
+            if (m && m.runtime && !seenRt[m.runtime.hash]) {
+              seenRt[m.runtime.hash] = true;
+              totalDl += m.runtime.compressedSize || 0;
+            }
+          });
+
+          async function writeB64Chunks(bundleId, partArrays, codec, rawSize, entries, mime) {
+            var chunkIdx = 0;
+            var acc = new Uint8Array(SLICE_RAW);
+            var accPos = 0;
+
+            async function emitSlice(u8) {
+              var b64 = uint8ToB64(u8);
+              var tag = '<script type="text/plain" class="uk-chunk" data-bundle="' + bundleId + '" data-idx="' + (chunkIdx++) + '">\n' + b64 + "\n</" + "script>\n";
+              await sink.write(enc.encode(tag));
+            }
+
+            for (var pi = 0; pi < partArrays.length; pi++) {
+              if (state.cancelled) throw new Error("Cancelled");
+              var buf = partArrays[pi];
+              doneDl += buf.byteLength;
+              dlProgress.style.width = (Math.min(0.99, totalDl ? doneDl / totalDl : 0.5) * 100).toFixed(1) + "%";
+              var off = 0;
+              while (off < buf.byteLength) {
+                var take = Math.min(SLICE_RAW - accPos, buf.byteLength - off);
+                acc.set(buf.subarray(off, off + take), accPos);
+                accPos += take;
+                off += take;
+                if (accPos === SLICE_RAW) {
+                  await emitSlice(acc);
+                  accPos = 0;
+                }
+              }
+            }
+            if (accPos > 0) {
+              await emitSlice(acc.subarray(0, accPos));
+            }
+            var desc = { codec: codec, rawSize: rawSize, partsCount: chunkIdx };
+            if (entries) desc.entries = entries;
+            if (mime) desc.mime = mime;
+            manifest.bundles[bundleId] = desc;
+            return desc;
+          }
+
+          setStatus("EMBEDDING SHARED ASSETS AS BASE64 SCRIPT TAGS...");
+          var loaderBytes = new Uint8Array(await (await fetch("./" + chIds[0] + "/Build/" + chIds[0] + ".loader.js")).arrayBuffer());
+          await writeB64Chunks("loaderJs", [loaderBytes], "store", loaderBytes.byteLength, null, "application/javascript");
+
+          var fontBytes = new Uint8Array(await (await fetch("./assets/VCR_OSD_MONO.ttf")).arrayBuffer());
+          await writeB64Chunks("fontTtf", [fontBytes], "store", fontBytes.byteLength, null, "font/ttf");
+
+          var splashBytes = new Uint8Array(await (await fetch("./assets/splashscreen.webm")).arrayBuffer());
+          await writeB64Chunks("splashWebm", [splashBytes], "store", splashBytes.byteLength, null, "video/webm");
+
+          for (var i = 0; i < chIds.length; i++) {
+            var cid = chIds[i];
+            var man = state.manifests[cid];
+            var rt = man.runtime;
+            if (rt && !manifest.bundles["runtime-" + rt.hash]) {
+              setStatus("EMBEDDING SHARED RUNTIME (" + rt.hash + ")...");
+              var rtParts = await fetchPartsConcatBytes(cid, rt.parts);
+              await writeB64Chunks("runtime-" + rt.hash, rtParts, rt.compression || "gzip", rt.rawSize, rt.entries, null);
+            }
+          }
+
+          for (var j = 0; j < chIds.length; j++) {
+            var chId = chIds[j];
+            var chMan = state.manifests[chId];
+            setStatus("EMBEDDING CHAPTER " + chId.toUpperCase() + " BASE64 CHUNKS...");
+            var dParts = await fetchPartsConcatBytes(chId, chMan.data.parts);
+            var dDesc = await writeB64Chunks("data-" + chId, dParts, chMan.data.compression || "gzip", chMan.data.size, null, "application/octet-stream");
+            manifest.chapters[chId] = Object.assign({ runtimeHash: chMan.runtime ? chMan.runtime.hash : "", dataName: chMan.data.file }, dDesc);
+          }
+
+          var manTag = '<script type="application/json" id="uk-manifest">' + JSON.stringify(manifest) + "</" + "script>\n";
+          await sink.write(enc.encode(manTag));
+          await sink.write(enc.encode(tailPart));
+          await sink.close();
+
+          dlProgress.style.width = "100%";
+          setStatus("COMPLETE! SAVED " + defaultName + " WITH EMBEDDED BASE64 CHUNK SCRIPT TAGS.", "status-ok");
+        } catch (err) {
+          try { await sink.abort(); } catch (_) {}
+          throw err;
+        }
+      }
+
+      btnBuild.addEventListener("click", async function () {
+        if (state.busy) return;
+        var chIds = activeChapters();
+        if (!chIds.length) return;
+        state.busy = true;
+        state.cancelled = false;
+        btnBuild.disabled = true;
+        btnCancel.hidden = false;
+        dlProgress.style.width = "2%";
+        try {
+          if (state.mode === "pak") {
+            await buildDualPak(chIds);
+          } else {
+            await buildSingleFileHtml(chIds);
+          }
+        } catch (err) {
+          if (err && err.message === "Cancelled") {
+            setStatus("DOWNLOAD CANCELLED.", "");
+          } else {
+            setStatus("FAILED: " + (err && err.message ? err.message : String(err)), "status-err");
+          }
+          dlProgress.style.width = "0%";
+        } finally {
+          state.busy = false;
+          btnCancel.hidden = true;
+          updateSummary();
+        }
+      });
+
+      btnCancel.addEventListener("click", function () {
+        state.cancelled = true;
+        setStatus("CANCELLING...");
+      });
+
+      async function loadAllManifests() {
+        await Promise.all(DEFS.map(async function (ch) {
+          try {
+            var r = await fetch("./" + ch.id + "/Build/chunks.json", { cache: "no-store" });
+            if (r.ok) state.manifests[ch.id] = await r.json();
+          } catch (_) {}
+        }));
+        renderChaptersPicker();
+      }
+
+      setMode(initialMode);
+      renderChaptersPicker();
+      loadAllManifests();
+    })();
+  </script>
+</body>
+</html>

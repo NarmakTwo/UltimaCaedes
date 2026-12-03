@@ -922,6 +922,13 @@
           <span id="status-text"></span>
         </div>
         <div class="credit-line">
+          <a href="./offline.html?mode=single" style="color: var(--uk-gold); text-decoration: underline;">Single-File HTML</a>
+          <span> · </span>
+          <a href="./offline.html?mode=pak" style="color: var(--uk-gold); text-decoration: underline;">Dual-File (.PAK) Downloader</a>
+          <span> · </span>
+          <a href="./launcher.html" style="color: var(--uk-ink); text-decoration: underline;">.PAK Launcher</a>
+        </div>
+        <div class="credit-line">
           <span>port by kamran</span>
           <span> · </span>
           <a href="/privacy-policy" style="color: var(--uk-ink); text-decoration: underline;">Privacy Policy</a>
@@ -1020,6 +1027,7 @@
     </div>
   </dialog>
 
+  <script src="./assets/chapters.js"></script>
   <script src="./assets/gdrive-sync.js"></script>
   <script>
     (function () {
@@ -1059,192 +1067,8 @@
         directLaunchMode: "level"
       };
 
-      // Matches GameProgressSaver / GetMissionName / LayerSelect / ChapterSelectButton
-      var CHAPTER_DEFS = [
-        {
-          id: "prelude",
-          type: "campaign",
-          title: "PRELUDE",
-          lockedTitle: "PRELUDE",
-          unlockLevel: 1,
-          layers: [
-            {
-              name: "CALIBRATION",
-              isCampaignLayer: false,
-              levels: [
-                { code: "INTRO", label: "BOOT INTRO", scene: "Intro", levelNum: 0, secrets: 0, challenge: false },
-                { code: "TUT", label: "TUTORIAL", scene: "Tutorial", levelNum: 0, secrets: 0, challenge: false }
-              ]
-            },
-            {
-              name: "OVERTURE // THE MOUTH OF HELL",
-              isCampaignLayer: true,
-              levels: [
-                { code: "0-1", label: "INTO THE FIRE", scene: "Level 0-1", levelNum: 1, secrets: 5, challenge: true },
-                { code: "0-2", label: "THE MEATGRINDER", scene: "Level 0-2", levelNum: 2, secrets: 5, challenge: true },
-                { code: "0-3", label: "DOUBLE DOWN", scene: "Level 0-3", levelNum: 3, secrets: 5, challenge: true },
-                { code: "0-4", label: "A ONE-MACHINE ARMY", scene: "Level 0-4", levelNum: 4, secrets: 5, challenge: true },
-                { code: "0-5", label: "CERBERUS", scene: "Level 0-5", levelNum: 5, secrets: 0, challenge: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: "act1",
-          type: "campaign",
-          title: "ACT I: INFINITE HYPERDEATH",
-          lockedTitle: "ACT I: INFINITE HYPERDEATH",
-          unlockLevel: 6,
-          layers: [
-            {
-              name: "LAYER 1 // LIMBO",
-              isCampaignLayer: true,
-              levels: [
-                { code: "1-1", label: "HEART OF THE SUNRISE", scene: "Level 1-1", levelNum: 6, secrets: 5, challenge: true },
-                { code: "1-2", label: "THE BURNING WORLD", scene: "Level 1-2", levelNum: 7, secrets: 5, challenge: true },
-                { code: "1-3", label: "HALLS OF SACRED REMAINS", scene: "Level 1-3", levelNum: 8, secrets: 5, challenge: true },
-                { code: "1-4", label: "CLAIR DE LUNE", scene: "Level 1-4", levelNum: 9, secrets: 0, challenge: true }
-              ]
-            },
-            {
-              name: "LAYER 2 // LUST",
-              isCampaignLayer: true,
-              levels: [
-                { code: "2-1", label: "BRIDGEBURNER", scene: "Level 2-1", levelNum: 10, secrets: 5, challenge: true },
-                { code: "2-2", label: "DEATH AT 20,000 VOLTS", scene: "Level 2-2", levelNum: 11, secrets: 5, challenge: true },
-                { code: "2-3", label: "SHEER HEART ATTACK", scene: "Level 2-3", levelNum: 12, secrets: 5, challenge: true },
-                { code: "2-4", label: "COURT OF THE CORPSE KING", scene: "Level 2-4", levelNum: 13, secrets: 0, challenge: true }
-              ]
-            },
-            {
-              name: "LAYER 3 // GLUTTONY",
-              isCampaignLayer: true,
-              levels: [
-                { code: "3-1", label: "BELLY OF THE BEAST", scene: "Level 3-1", levelNum: 14, secrets: 5, challenge: true },
-                { code: "3-2", label: "IN THE FLESH", scene: "Level 3-2", levelNum: 15, secrets: 0, challenge: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: "act2",
-          type: "campaign",
-          title: "ACT II: IMPERFECT HATRED",
-          lockedTitle: "ACT II: IMPERFECT HATRED",
-          unlockLevel: 16,
-          layers: [
-            {
-              name: "INTERMISSION I",
-              isCampaignLayer: false,
-              levels: [
-                { code: "INT-1", label: "INTERMISSION I", scene: "Intermission1", levelNum: 0, secrets: 0, challenge: false }
-              ]
-            },
-            {
-              name: "LAYER 4 // GREED",
-              isCampaignLayer: true,
-              levels: [
-                { code: "4-1", label: "SLAVES TO POWER", scene: "Level 4-1", levelNum: 16, secrets: 5, challenge: true },
-                { code: "4-2", label: "GOD DAMN THE SUN", scene: "Level 4-2", levelNum: 17, secrets: 5, challenge: true },
-                { code: "4-3", label: "A SHOT IN THE DARK", scene: "Level 4-3", levelNum: 18, secrets: 5, challenge: true },
-                { code: "4-4", label: "CLAIR DE SOLEIL", scene: "Level 4-4", levelNum: 19, secrets: 0, challenge: true }
-              ]
-            },
-            {
-              name: "LAYER 5 // WRATH",
-              isCampaignLayer: true,
-              levels: [
-                { code: "5-1", label: "IN THE WAKE OF POSEIDON", scene: "Level 5-1", levelNum: 20, secrets: 5, challenge: true },
-                { code: "5-2", label: "WAVES OF THE STARLESS SEA", scene: "Level 5-2", levelNum: 21, secrets: 5, challenge: true },
-                { code: "5-3", label: "SHIP OF FOOLS", scene: "Level 5-3", levelNum: 22, secrets: 5, challenge: true },
-                { code: "5-4", label: "LEVIATHAN", scene: "Level 5-4", levelNum: 23, secrets: 0, challenge: true }
-              ]
-            },
-            {
-              name: "LAYER 6 // HERESY",
-              isCampaignLayer: true,
-              levels: [
-                { code: "6-1", label: "CRY FOR THE WEEPER", scene: "Level 6-1", levelNum: 24, secrets: 5, challenge: true },
-                { code: "6-2", label: "AESTHETICS OF HATE", scene: "Level 6-2", levelNum: 25, secrets: 0, challenge: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: "act3",
-          type: "campaign",
-          title: "ACT III: GODFIST SUICIDE",
-          lockedTitle: "ACT III: ???",
-          unlockLevel: 26,
-          layers: [
-            {
-              name: "INTERMISSION II",
-              isCampaignLayer: false,
-              levels: [
-                { code: "INT-2", label: "INTERMISSION II", scene: "Intermission2", levelNum: 0, secrets: 0, challenge: false }
-              ]
-            },
-            {
-              name: "LAYER 7 // VIOLENCE",
-              isCampaignLayer: true,
-              levels: [
-                { code: "7-1", label: "GARDEN OF FORKING PATHS", scene: "Level 7-1", levelNum: 26, secrets: 5, challenge: true },
-                { code: "7-2", label: "LIGHT UP THE NIGHT", scene: "Level 7-2", levelNum: 27, secrets: 5, challenge: true },
-                { code: "7-3", label: "NO SOUND, NO MEMORY", scene: "Level 7-3", levelNum: 28, secrets: 5, challenge: true },
-                { code: "7-4", label: "...LIKE ANTENNAS TO HEAVEN", scene: "Level 7-4", levelNum: 29, secrets: 0, challenge: true }
-              ]
-            },
-            {
-              name: "LAYER 8 // FRAUD",
-              isCampaignLayer: true,
-              levels: [
-                { code: "8-1", label: "HURTBREAK WONDERLAND", scene: "Level 8-1", levelNum: 30, secrets: 5, challenge: true },
-                { code: "8-2", label: "THROUGH THE MIRROR", scene: "Level 8-2", levelNum: 31, secrets: 5, challenge: true },
-                { code: "8-3", label: "DISINTEGRATION LOOP", scene: "Level 8-3", levelNum: 32, secrets: 5, challenge: true },
-                { code: "8-4", label: "FINAL FLIGHT", scene: "Level 8-4", levelNum: 33, secrets: 0, challenge: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: "secrets",
-          type: "sanctums",
-          title: "PRIME // ENCORE // SECRETS",
-          lockedTitle: "PRIME // ENCORE // SECRETS",
-          unlockLevel: 1,
-          layers: [
-            {
-              name: "PRIME SANCTUMS",
-              isCampaignLayer: true,
-              levels: [
-                { code: "P-1", label: "SOUL SURVIVOR", scene: "Level P-1", levelNum: 666, primeIndex: 1, secrets: 0, challenge: false },
-                { code: "P-2", label: "WAIT OF THE WORLD", scene: "Level P-2", levelNum: 667, primeIndex: 2, secrets: 0, challenge: false }
-              ]
-            },
-            {
-              name: "ENCORE",
-              isCampaignLayer: true,
-              levels: [
-                { code: "0-E", label: "THIS HEAT, AN EVIL HEAT", scene: "Level 0-E", levelNum: 100, encoreIndex: 1, secrets: 0, challenge: false },
-                { code: "1-E", label: "...THEN FELL THE ASHES", scene: "Level 1-E", levelNum: 101, encoreIndex: 2, secrets: 0, challenge: false }
-              ]
-            },
-            {
-              name: "SECRET MISSIONS & MUSEUM",
-              isCampaignLayer: false,
-              levels: [
-                { code: "0-S", label: "SOMETHING WICKED", scene: "Level 0-S", secretIndex: 0, levelNum: 0, secrets: 0, challenge: false },
-                { code: "1-S", label: "THE WITLESS", scene: "Level 1-S", secretIndex: 1, levelNum: 0, secrets: 0, challenge: false },
-                { code: "2-S", label: "ALL-IMPERFECT LOVE SONG", scene: "Level 2-S", secretIndex: 2, levelNum: 0, secrets: 0, challenge: false },
-                { code: "4-S", label: "CLASH OF THE BRANDICOOT", scene: "Level 4-S", secretIndex: 4, levelNum: 0, secrets: 0, challenge: false },
-                { code: "5-S", label: "I ONLY SAY MORNING", scene: "Level 5-S", secretIndex: 5, levelNum: 0, secrets: 0, challenge: false },
-                { code: "7-S", label: "HELL BATH NO FURY", scene: "Level 7-S", secretIndex: 7, levelNum: 0, secrets: 0, challenge: false },
-                { code: "MUSEUM", label: "DEV MUSEUM", scene: "CreditsMuseum2", levelNum: 0, secrets: 0, challenge: false }
-              ]
-            }
-          ]
-        }
-      ];
+      // Matches GameProgressSaver / GetMissionName / LayerSelect / ChapterSelectButton (loaded from assets/chapters.js)
+      var CHAPTER_DEFS = window.ULTRAKILL_CHAPTER_DEFS;
 
       var state = {
         view: "chapters",
@@ -1261,7 +1085,14 @@
           general: null,
           slotHasFiles: [false, false, false, false, false]
         },
-        pendingConfirm: null
+        pendingConfirm: null,
+        offlineDl: {
+          active: false,
+          cancelled: false,
+          cachedCount: 0,
+          totalChapters: 5,
+          progressLabel: ""
+        }
       };
 
       function loadWebSettings() {
@@ -2559,8 +2390,341 @@
           }
         );
 
+        renderOfflineSettingsRows(list);
         renderCloudSettingsRows(list);
         updateStorageInfo();
+        refreshOfflineCacheCount();
+      }
+
+      async function registerOfflineSw() {
+        if (!("serviceWorker" in navigator)) return null;
+        try {
+          var reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+          return reg;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function postSwMessage(msg) {
+        if (!("serviceWorker" in navigator)) return;
+        try {
+          var reg = await navigator.serviceWorker.getRegistration("./");
+          var target = (reg && (reg.active || reg.waiting || reg.installing)) || navigator.serviceWorker.controller;
+          if (target) target.postMessage(msg);
+        } catch (_) {}
+      }
+
+      async function isOpfsBundleCached(chunksRoot, dirName, metaName, entries, expectedHash, rawTotal) {
+        try {
+          var dir = await chunksRoot.getDirectoryHandle(dirName);
+          var mh = await dir.getFileHandle(metaName);
+          var mf = await mh.getFile();
+          var meta = JSON.parse(await mf.text());
+          if (!meta || meta.hash !== expectedHash || meta.size !== rawTotal) return false;
+          for (var i = 0; i < entries.length; i++) {
+            var fh = await dir.getFileHandle(entries[i].kind + ".bin");
+            var f = await fh.getFile();
+            if (!f || (entries[i].size && f.size !== entries[i].size)) return false;
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function streamGzipPartsToOpfs(chunksRoot, dirName, metaName, entries, partUrls, expectedHash, rawTotal, onBytes) {
+        if (await isOpfsBundleCached(chunksRoot, dirName, metaName, entries, expectedHash, rawTotal)) {
+          onBytes(rawTotal);
+          return;
+        }
+        var dir = await chunksRoot.getDirectoryHandle(dirName, { create: true });
+        var writables = [];
+        try {
+          for (var wi = 0; wi < entries.length; wi++) {
+            var fh = await dir.getFileHandle(entries[wi].kind + ".bin", { create: true });
+            writables.push(await fh.createWritable());
+          }
+          var pi = 0;
+          var curReader = null;
+          var rawStream = new ReadableStream({
+            async pull(controller) {
+              while (true) {
+                if (state.offlineDl.cancelled) throw new Error("Download cancelled");
+                if (!curReader) {
+                  if (pi >= partUrls.length) {
+                    controller.close();
+                    return;
+                  }
+                  var resp = await fetch(partUrls[pi++], { cache: "no-store" });
+                  if (!resp.ok || !resp.body) throw new Error("Failed fetching chunk " + partUrls[pi - 1]);
+                  curReader = resp.body.getReader();
+                }
+                var step = await curReader.read();
+                if (step.done) {
+                  curReader = null;
+                  continue;
+                }
+                if (step.value && step.value.byteLength) {
+                  controller.enqueue(step.value);
+                  return;
+                }
+              }
+            }
+          });
+          var outReader = (typeof DecompressionStream === "function"
+            ? rawStream.pipeThrough(new DecompressionStream("gzip"))
+            : rawStream).getReader();
+
+          var ei = 0;
+          var ew = 0;
+          var totalWritten = 0;
+          while (true) {
+            if (state.offlineDl.cancelled) throw new Error("Download cancelled");
+            var step = await outReader.read();
+            if (step.done) break;
+            var buf = step.value;
+            if (!buf || !buf.byteLength) continue;
+            var off = 0;
+            while (off < buf.byteLength) {
+              while (ei < entries.length && entries[ei].size && ew >= entries[ei].size) {
+                ei++;
+                ew = 0;
+              }
+              if (ei >= entries.length) break;
+              var cap = entries[ei].size ? (entries[ei].size - ew) : (buf.byteLength - off);
+              var take = Math.min(cap, buf.byteLength - off);
+              await writables[ei].write(buf.subarray(off, off + take));
+              ew += take;
+              totalWritten += take;
+              onBytes(take);
+              off += take;
+            }
+          }
+          for (var ki = 0; ki < writables.length; ki++) {
+            await writables[ki].close();
+          }
+          writables = [];
+          if (rawTotal && totalWritten !== rawTotal) {
+            throw new Error("Size mismatch (" + totalWritten + " != " + rawTotal + ")");
+          }
+          var mo = await dir.getFileHandle(metaName, { create: true });
+          var mw = await mo.createWritable();
+          await mw.write(JSON.stringify({ hash: expectedHash, size: rawTotal }));
+          await mw.close();
+        } catch (err) {
+          for (var ai = 0; ai < writables.length; ai++) {
+            try { await writables[ai].abort(); } catch (_) {}
+          }
+          throw err;
+        }
+      }
+
+      async function refreshOfflineCacheCount() {
+        var ids = CHAPTER_DEFS.map(function (c) { return c.id; });
+        var count = 0;
+        if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+          try {
+            var root = await navigator.storage.getDirectory();
+            var chunksRoot = await root.getDirectoryHandle("ultrakill-chunks");
+            for (var i = 0; i < ids.length; i++) {
+              try {
+                var manResp = await fetch("./" + ids[i] + "/Build/chunks.json", { cache: "no-store" });
+                if (!manResp.ok) continue;
+                var man = await manResp.json();
+                var chKey = ((man.data && man.data.file) || (ids[i] + ".data")).replace(/\.[^.]+$/, "");
+                var dOk = man.data && await isOpfsBundleCached(chunksRoot, chKey, "data.meta.json", [{ kind: "data", size: man.data.size }], man.data.hash, man.data.size);
+                var rtOk = !man.runtime || await isOpfsBundleCached(chunksRoot, "shared-" + man.runtime.hash, "runtime.meta.json", man.runtime.entries || [], man.runtime.hash, man.runtime.rawSize);
+                if (dOk && rtOk) count++;
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
+        state.offlineDl.cachedCount = count;
+        state.offlineDl.totalChapters = ids.length;
+        updateOfflineDlUI();
+        return count;
+      }
+
+      function updateOfflineDlUI() {
+        var hint = document.getElementById("offline-cache-hint");
+        var btn = document.getElementById("btn-download-all-chapters");
+        if (hint) {
+          if (state.offlineDl.active) {
+            hint.textContent = state.offlineDl.progressLabel || "CACHING CHAPTERS FOR OFFLINE PLAY...";
+          } else if (state.offlineDl.progressLabel && /ERROR|CANCELLED/.test(state.offlineDl.progressLabel)) {
+            hint.textContent = state.offlineDl.progressLabel;
+          } else {
+            hint.textContent = state.offlineDl.cachedCount + "/" + state.offlineDl.totalChapters + " CHAPTERS CACHED IN OPFS + SHELL (~1.6 GB FULL GAME)";
+          }
+        }
+        if (btn) {
+          if (state.offlineDl.active) {
+            btn.textContent = "CANCEL";
+            btn.className = "uk-btn is-danger";
+          } else {
+            btn.textContent = state.offlineDl.cachedCount >= state.offlineDl.totalChapters ? "RE-VERIFY OFFLINE" : "DOWNLOAD ALL CHAPTERS";
+            btn.className = "uk-btn";
+          }
+        }
+      }
+
+      async function downloadAllChaptersOffline() {
+        if (state.offlineDl.active) {
+          state.offlineDl.cancelled = true;
+          updateOfflineDlUI();
+          return;
+        }
+        if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
+          setStatus("OPFS STORAGE UNAVAILABLE IN THIS BROWSER.", true);
+          return;
+        }
+        state.offlineDl.active = true;
+        state.offlineDl.cancelled = false;
+        state.offlineDl.progressLabel = "PREPARING OFFLINE SERVICE WORKER & MANIFESTS...";
+        updateOfflineDlUI();
+
+        try {
+          if (typeof navigator.storage.persist === "function") {
+            try { await navigator.storage.persist(); } catch (_) {}
+          }
+          await registerOfflineSw();
+          var ids = CHAPTER_DEFS.map(function (c) { return c.id; });
+          var manifests = {};
+          var shellUrls = [
+            "./",
+            "./index.html",
+            "./offline.html",
+            "./launcher.html",
+            "./assets/chapters.js",
+            "./assets/gdrive-sync.js",
+            "./assets/fflate.min.js",
+            "./assets/lzma_worker.min.js",
+            "./assets/VCR_OSD_MONO.ttf",
+            "./assets/splashscreen.webm"
+          ];
+          var totalRaw = 0;
+          var seenRt = {};
+          for (var i = 0; i < ids.length; i++) {
+            var ch = ids[i];
+            var resp = await fetch("./" + ch + "/Build/chunks.json", { cache: "no-store" });
+            if (!resp.ok) throw new Error("Missing manifest for " + ch);
+            var man = await resp.json();
+            manifests[ch] = man;
+            shellUrls.push("./" + ch + "/", "./" + ch + "/index.html", "./" + ch + "/Build/" + ch + ".loader.js", "./" + ch + "/Build/chunks.json");
+            if (man.data) totalRaw += man.data.size || 0;
+            if (man.runtime && !seenRt[man.runtime.hash]) {
+              seenRt[man.runtime.hash] = true;
+              totalRaw += man.runtime.rawSize || 0;
+            }
+          }
+          await postSwMessage({ type: "CACHE_SHELL", urls: shellUrls });
+
+          var root = await navigator.storage.getDirectory();
+          var chunksRoot = await root.getDirectoryHandle("ultrakill-chunks", { create: true });
+          var doneRaw = 0;
+          var doneRt = {};
+
+          function resolveUrl(chId, part) {
+            if (part.indexOf("../") === 0) return "./" + part.slice(3);
+            if (part.indexOf("/") === 0 || /^https?:\/\//i.test(part)) return part;
+            return "./" + chId + "/Build/" + part;
+          }
+
+          for (var j = 0; j < ids.length; j++) {
+            var chId = ids[j];
+            var m = manifests[chId];
+            if (m.runtime && !doneRt[m.runtime.hash]) {
+              var rtUrls = (m.runtime.parts || []).map(function (p) { return resolveUrl(chId, p); });
+              await streamGzipPartsToOpfs(chunksRoot, "shared-" + m.runtime.hash, "runtime.meta.json", m.runtime.entries || [], rtUrls, m.runtime.hash, m.runtime.rawSize, function (delta) {
+                doneRaw += delta;
+                var pct = totalRaw ? Math.min(100, Math.round((doneRaw / totalRaw) * 100)) : 0;
+                state.offlineDl.progressLabel = "CACHING RUNTIME (" + (j + 1) + "/" + ids.length + ") — " + pct + "%";
+                updateOfflineDlUI();
+              });
+              doneRt[m.runtime.hash] = true;
+            }
+            if (m.data) {
+              var dUrls = (m.data.parts || []).map(function (p) { return resolveUrl(chId, p); });
+              var chKey = ((m.data && m.data.file) || (chId + ".data")).replace(/\.[^.]+$/, "");
+              await streamGzipPartsToOpfs(chunksRoot, chKey, "data.meta.json", [{ kind: "data", size: m.data.size }], dUrls, m.data.hash, m.data.size, function (delta) {
+                doneRaw += delta;
+                var pct = totalRaw ? Math.min(100, Math.round((doneRaw / totalRaw) * 100)) : 0;
+                state.offlineDl.progressLabel = "CACHING " + chId.toUpperCase() + " (" + (j + 1) + "/" + ids.length + ") — " + pct + "%";
+                updateOfflineDlUI();
+              });
+            }
+          }
+
+          state.offlineDl.active = false;
+          state.offlineDl.progressLabel = "";
+          await refreshOfflineCacheCount();
+          updateStorageInfo();
+          setStatus("ALL " + ids.length + " CHAPTERS CACHED FOR OFFLINE BROWSER PLAY.", false);
+        } catch (err) {
+          state.offlineDl.active = false;
+          var msg = err && err.message ? err.message : "FAILED";
+          state.offlineDl.progressLabel = state.offlineDl.cancelled ? "CANCELLED BY USER" : ("ERROR: " + msg.toUpperCase());
+          await refreshOfflineCacheCount();
+          setStatus("OFFLINE CACHE: " + state.offlineDl.progressLabel, true);
+        }
+      }
+
+      function renderOfflineSettingsRows(list) {
+        var cacheRow = document.createElement("div");
+        cacheRow.className = "control-row";
+        var copy = document.createElement("div");
+        copy.className = "control-copy";
+        var nameEl = document.createElement("span");
+        nameEl.className = "control-name";
+        nameEl.textContent = "Download All Chapters";
+        var hintEl = document.createElement("span");
+        hintEl.className = "control-hint";
+        hintEl.id = "offline-cache-hint";
+        copy.appendChild(nameEl);
+        copy.appendChild(hintEl);
+
+        var dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "uk-btn";
+        dlBtn.id = "btn-download-all-chapters";
+        dlBtn.addEventListener("click", downloadAllChaptersOffline);
+        cacheRow.appendChild(copy);
+        cacheRow.appendChild(dlBtn);
+        list.appendChild(cacheRow);
+
+        var portRow = document.createElement("div");
+        portRow.className = "control-row";
+        var pCopy = document.createElement("div");
+        pCopy.className = "control-copy";
+        var pName = document.createElement("span");
+        pName.className = "control-name";
+        pName.textContent = "Portable Offline Files";
+        var pHint = document.createElement("span");
+        pHint.className = "control-hint";
+        pHint.textContent = "Export self-contained Base64 HTML or custom .ukpak + launcher";
+        pCopy.appendChild(pName);
+        pCopy.appendChild(pHint);
+
+        var pBtns = document.createElement("div");
+        pBtns.className = "action-group";
+        [
+          ["SINGLE-FILE HTML", "./offline.html?mode=single"],
+          ["DUAL-FILE (.PAK)", "./offline.html?mode=pak"],
+          ["LAUNCHER", "./launcher.html"]
+        ].forEach(function (pair) {
+          var a = document.createElement("a");
+          a.className = "uk-btn";
+          a.href = pair[1];
+          a.textContent = pair[0];
+          a.style.textDecoration = "none";
+          pBtns.appendChild(a);
+        });
+        portRow.appendChild(pCopy);
+        portRow.appendChild(pBtns);
+        list.appendChild(portRow);
+
+        updateOfflineDlUI();
       }
 
       function renderCloudSettingsRows(list) {
@@ -2908,6 +3072,8 @@
               var opfsRoot = await navigator.storage.getDirectory();
               await opfsRoot.removeEntry("ultrakill-chunks", { recursive: true }).catch(function () {});
             }
+            await postSwMessage({ type: "CLEAR_SHELL" });
+            refreshOfflineCacheCount();
             updateStorageInfo();
             setStatus("WASM & OPFS CACHE CLEARED (SAVES KEPT).", false);
           } catch (_) {
@@ -3233,6 +3399,8 @@
         if (driveSync) return driveSync.init();
       });
       checkChapterBuilds();
+      registerOfflineSw();
+      refreshOfflineCacheCount();
     })();
   </script>
 </body>

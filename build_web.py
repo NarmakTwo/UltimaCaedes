@@ -47,8 +47,13 @@ def read_scene_guid(scene_name: str) -> str:
     raise RuntimeError(f"Could not find GUID in {meta}")
 
 
-def render_editor_build_settings(chapter: str) -> str:
-    scene_names = SHARED_SCENES + CHAPTER_SCENES[chapter]
+def render_editor_build_settings(chapter: str | None = None, custom_scenes: list[str] | None = None) -> str:
+    if custom_scenes is not None:
+        scene_names = list(custom_scenes)
+    elif chapter is not None:
+        scene_names = SHARED_SCENES + CHAPTER_SCENES[chapter]
+    else:
+        raise ValueError("Either chapter or custom_scenes must be provided.")
     lines = [
         "%YAML 1.1",
         "%TAG !u! tag:unity3d.com,2011:",
@@ -169,7 +174,7 @@ def ensure_junction(link_path: pathlib.Path, target_path: pathlib.Path) -> None:
     subprocess.run(["cmd", "/c", "mklink", "/J", str(link_path), str(target_path)], check=True, stdout=subprocess.DEVNULL)
 
 
-def sync_project_settings_to(worker_dir: pathlib.Path, chapter: str) -> None:
+def sync_project_settings_to(worker_dir: pathlib.Path, chapter: str, custom_scenes: list[str] | None = None) -> None:
     src_ps = UNITY_PROJECT / "ProjectSettings"
     dst_ps = worker_dir / "ProjectSettings"
     dst_ps.mkdir(parents=True, exist_ok=True)
@@ -180,15 +185,15 @@ def sync_project_settings_to(worker_dir: pathlib.Path, chapter: str) -> None:
         src_stat = item.stat()
         if not dst.exists() or dst.stat().st_size != src_stat.st_size or int(dst.stat().st_mtime) != int(src_stat.st_mtime):
             shutil.copy2(item, dst)
-    write_if_changed(dst_ps / "EditorBuildSettings.asset", render_editor_build_settings(chapter))
+    write_if_changed(dst_ps / "EditorBuildSettings.asset", render_editor_build_settings(chapter, custom_scenes=custom_scenes))
 
 
-def prepare_worker_project(chapter: str, refresh_library: bool = False) -> pathlib.Path:
+def prepare_worker_project(chapter: str, refresh_library: bool = False, custom_scenes: list[str] | None = None) -> pathlib.Path:
     worker = WORKERS_DIR / chapter
     worker.mkdir(parents=True, exist_ok=True)
     ensure_junction(worker / "Assets", UNITY_PROJECT / "Assets")
     ensure_junction(worker / "Packages", UNITY_PROJECT / "Packages")
-    sync_project_settings_to(worker, chapter)
+    sync_project_settings_to(worker, chapter, custom_scenes=custom_scenes)
 
     worker_lib = worker / "Library"
     if refresh_library or not (worker_lib / "ArtifactDB").exists():
@@ -260,6 +265,7 @@ def build_single_chapter(
     skip_fallback: bool,
     log_dir: pathlib.Path,
     code_opt: str | None = None,
+    output_dir: pathlib.Path | None = None,
 ) -> tuple[str, float]:
     log_path = log_dir / f"build_{chapter}.log"
     env_extra = {
@@ -270,6 +276,8 @@ def build_single_chapter(
         "UK_BUILD_LZMA": "1" if lzma else "0",
         "UK_SKIP_FALLBACK_REBUILD": "1" if skip_fallback else "0",
     }
+    if output_dir is not None:
+        env_extra["UK_OUTPUT_DIR"] = str(output_dir)
     if code_opt:
         env_extra["UK_CODE_OPT"] = code_opt
     print(f"[{chapter}] Starting Unity WebGL build (opt={code_opt or 'BuildTimes'}, {'LZMA' if lzma else 'LZ4'}) -> {log_path}", flush=True)
@@ -280,12 +288,49 @@ def build_single_chapter(
     return chapter, dt
 
 
+def resolve_custom_selection(chapters_arg: list[str] | None, scenes_arg: list[str] | None) -> tuple[list[str], dict[str, list[str]], list[str]]:
+    """Expand --chapters + --scenes into deduplicated Unity scene list, active chapters, and chapter->scenes map."""
+    selected_set: list[str] = []
+    seen: set[str] = set()
+
+    def add_scene(name: str) -> None:
+        if name not in seen:
+            read_scene_guid(name)
+            seen.add(name)
+            selected_set.append(name)
+
+    for s in SHARED_SCENES:
+        add_scene(s)
+    if chapters_arg:
+        for ch in chapters_arg:
+            for s in CHAPTER_SCENES[ch]:
+                add_scene(s)
+    if scenes_arg:
+        for s in scenes_arg:
+            add_scene(s)
+
+    selected_map: dict[str, list[str]] = {}
+    active_chapters: list[str] = []
+    for ch, ch_scenes in CHAPTER_SCENES.items():
+        matched = [s for s in ch_scenes if s in seen]
+        if matched:
+            selected_map[ch] = matched
+            active_chapters.append(ch)
+    if not active_chapters:
+        active_chapters = list(chapters_arg or ["prelude"])
+    return selected_set, selected_map, active_chapters
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--all", action="store_true", help="Build all 5 chapters (default if --chapters/--web-only omitted).")
     group.add_argument("--chapters", nargs="+", choices=ALL_CHAPTERS, help="Specific chapters to build.")
-    parser.add_argument("--web-only", action="store_true", help="Instant HTML/template sync without running Unity.")
+    parser.add_argument("--target", choices=["web", "launcher", "dual-pak", "single-html"], default="web", help="Output package target (default: web).")
+    parser.add_argument("--scenes", nargs="+", default=None, help="Extra individual Unity scene names (e.g. 'Level 8-4') for custom offline builds.")
+    parser.add_argument("--pak-level", type=int, default=None, choices=range(0, 11), help="Offline compression level (0=store, 1..9=deflate/gzip, 10=lzma).")
+    parser.add_argument("--out", type=pathlib.Path, default=None, help="Output file path for launcher, dual-pak, or single-html targets.")
+    parser.add_argument("--web-only", action="store_true", help="Instant template sync / repack from existing web-build without running Unity.")
     parser.add_argument("--fast", action="store_true", help="Fast iteration mode (WasmCodeOptimization.BuildTimes + gzip level 4).")
     parser.add_argument("--opt", choices=["BuildTimes", "RuntimeSpeed", "DiskSize", "RuntimeSpeedLTO", "DiskSizeLTO"], default=None, help="Override WebGL WasmCodeOptimization.")
     parser.add_argument("--sync-fallback", action="store_true", help="Force SyncFallbackMapOnly before parallel build.")
@@ -299,14 +344,34 @@ def main() -> None:
     parser.add_argument("--skip-pack", action="store_true", help="Skip split_web_build.py packing.")
     args = parser.parse_args()
 
-    chapters = args.chapters if args.chapters else list(ALL_CHAPTERS)
+    chapters = list(args.chapters) if args.chapters else list(ALL_CHAPTERS)
     t_total0 = time.time()
+
+    if args.target == "launcher":
+        cmd = [sys.executable, "split_web_build.py", "--target", "launcher"]
+        if args.out:
+            cmd.extend(["--out", str(args.out)])
+        subprocess.run(cmd, check=True, cwd=REPO_ROOT)
+        return
 
     if args.web_only:
         sync_web_templates(chapters)
         if not args.skip_pack:
-            pack_cmd = [sys.executable, "split_web_build.py"]
-            if args.clean_unsplit:
+            pack_cmd = [sys.executable, "split_web_build.py", "--target", args.target]
+            if args.target in ("dual-pak", "single-html"):
+                pack_cmd.extend(["--chapters", *chapters])
+                if args.pak_level is not None:
+                    pack_cmd.extend(["--pak-level", str(args.pak_level)])
+                if args.out:
+                    pack_cmd.extend(["--out", str(args.out)])
+            if args.scenes:
+                _, selected_map, active_chapters = resolve_custom_selection(args.chapters, args.scenes)
+                pack_cmd = [sys.executable, "split_web_build.py", "--target", "dual-pak" if args.target == "web" else args.target, "--chapters", *active_chapters, "--selected-scenes-json", json.dumps(selected_map)]
+                if args.pak_level is not None:
+                    pack_cmd.extend(["--pak-level", str(args.pak_level)])
+                if args.out:
+                    pack_cmd.extend(["--out", str(args.out)])
+            if args.clean_unsplit and args.target == "web":
                 pack_cmd.append("--clean-unsplit")
             subprocess.run(pack_cmd, check=True, cwd=REPO_ROOT)
         print(f"Done (--web-only) in {time.time() - t_total0:.2f}s")
@@ -314,6 +379,49 @@ def main() -> None:
 
     log_dir = WORKERS_DIR / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
+
+    # Custom mixed scene selection (e.g. --chapters prelude act2 --scenes "Level 8-4") compiles a single trimmed data.unity3d
+    if args.scenes:
+        offline_target = "dual-pak" if args.target == "web" else args.target
+        scene_list, selected_map, active_chapters = resolve_custom_selection(args.chapters, args.scenes)
+        custom_out = REPO_ROOT / "dist-offline" / "_unity-custom"
+        if custom_out.exists():
+            shutil.rmtree(custom_out)
+        custom_out.mkdir(parents=True, exist_ok=True)
+        print(f"[custom] Building {len(scene_list)} scenes ({', '.join(active_chapters)}) -> {offline_target}", flush=True)
+        if args.in_place:
+            ebs_path = UNITY_PROJECT / "ProjectSettings" / "EditorBuildSettings.asset"
+            orig_ebs = ebs_path.read_text(encoding="utf-8") if ebs_path.exists() else None
+            try:
+                write_if_changed(ebs_path, render_editor_build_settings(custom_scenes=scene_list))
+                build_single_chapter("custom", UNITY_PROJECT, args.fast, args.dev, args.lzma, skip_fallback=False, log_dir=log_dir, code_opt=args.opt, output_dir=custom_out)
+            finally:
+                if orig_ebs is not None:
+                    write_if_changed(ebs_path, orig_ebs)
+        else:
+            worker = prepare_worker_project("custom", args.refresh_worker_libs, custom_scenes=scene_list)
+            build_single_chapter("custom", worker, args.fast, args.dev, args.lzma, skip_fallback=True, log_dir=log_dir, code_opt=args.opt, output_dir=custom_out)
+
+        pack_cmd = [
+            sys.executable,
+            "split_web_build.py",
+            "--target",
+            offline_target,
+            "--chapters",
+            *active_chapters,
+            "--custom-build-dir",
+            str(custom_out / "Build"),
+            "--selected-scenes-json",
+            json.dumps(selected_map),
+        ]
+        if args.pak_level is not None:
+            pack_cmd.extend(["--pak-level", str(args.pak_level)])
+        if args.out:
+            pack_cmd.extend(["--out", str(args.out)])
+        subprocess.run(pack_cmd, check=True, cwd=REPO_ROOT)
+        print(f"=== COMPLETE (custom -> {offline_target}) in {time.time() - t_total0:.1f}s ===", flush=True)
+        return
+
     jobs = 1 if (args.no_parallel or len(chapters) == 1) else (args.parallel or min(len(chapters), 2))
 
     if args.in_place:
@@ -374,9 +482,16 @@ def main() -> None:
 
     if not args.skip_pack:
         level = "4" if args.fast else "6"
-        pack_cmd = [sys.executable, "split_web_build.py", "--level", level]
-        if args.clean_unsplit:
-            pack_cmd.append("--clean-unsplit")
+        if args.target in ("dual-pak", "single-html"):
+            pack_cmd = [sys.executable, "split_web_build.py", "--target", args.target, "--chapters", *chapters]
+            if args.pak_level is not None:
+                pack_cmd.extend(["--pak-level", str(args.pak_level)])
+            if args.out:
+                pack_cmd.extend(["--out", str(args.out)])
+        else:
+            pack_cmd = [sys.executable, "split_web_build.py", "--level", level]
+            if args.clean_unsplit:
+                pack_cmd.append("--clean-unsplit")
         print(f"=== Running {' '.join(pack_cmd)} ===", flush=True)
         t_pack0 = time.time()
         subprocess.run(pack_cmd, check=True, cwd=REPO_ROOT)

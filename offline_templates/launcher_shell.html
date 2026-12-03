@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ULTRAKILL // OFFLINE LAUNCHER</title>
+  <style id="uk-base-style">
+    :root {
+      --uk-bg: #000000;
+      --uk-panel: #070405;
+      --uk-surface: #0d0d0d;
+      --uk-hover: #1a1a1a;
+      --uk-ink: #ffffff;
+      --uk-muted: #a6a6a6;
+      --uk-border: #3d3d3d;
+      --uk-gold: #ffaf00;
+      --uk-gold-fill: rgba(255, 175, 0, 0.72);
+      --uk-red: #d9141e;
+      --uk-red-bright: #ff2e38;
+      --uk-ok: #4cff00;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--uk-bg);
+      color: var(--uk-ink);
+      font-family: "VCR OSD Mono", "Consolas", "Lucida Console", monospace;
+      line-height: 1.35;
+      -webkit-font-smoothing: none;
+    }
+
+    body {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        var(--uk-bg);
+      overflow-y: auto;
+      padding: 20px 14px;
+    }
+
+    body.is-playing {
+      overflow: hidden;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .shell {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-box {
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-panel);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--uk-ink);
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--uk-gold);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .panel {
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-panel);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--uk-gold);
+      border-bottom: 1px solid var(--uk-border);
+      padding-bottom: 6px;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--uk-muted);
+      background: var(--uk-surface);
+      padding: 26px 18px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .drop-zone:hover, .drop-zone.is-dragover {
+      border-color: var(--uk-gold);
+      background: #140f04;
+    }
+
+    .uk-btn {
+      appearance: none;
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-surface);
+      color: var(--uk-ink);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .uk-btn:hover:not(:disabled) {
+      background: var(--uk-hover);
+      border-color: var(--uk-gold);
+      color: var(--uk-gold);
+    }
+
+    .uk-btn.is-primary {
+      border-color: var(--uk-gold);
+      background: rgba(255, 175, 0, 0.16);
+      color: var(--uk-gold);
+    }
+
+    .uk-btn.is-primary:hover:not(:disabled) {
+      background: rgba(255, 175, 0, 0.28);
+    }
+
+    .uk-btn.is-danger {
+      border-color: var(--uk-red);
+      color: var(--uk-red-bright);
+    }
+
+    .uk-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .meta-cell {
+      border: 1px solid var(--uk-border);
+      background: var(--uk-surface);
+      padding: 8px 10px;
+    }
+
+    .meta-k {
+      font-size: 10px;
+      color: var(--uk-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .meta-v {
+      font-size: 13px;
+      color: var(--uk-ink);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .chapter-card {
+      border: 1px solid var(--uk-border);
+      background: var(--uk-surface);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chapter-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chapter-title {
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: var(--uk-ink);
+    }
+
+    .layer-block {
+      border-top: 1px solid #222;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .layer-name {
+      font-size: 11px;
+      color: var(--uk-gold);
+      letter-spacing: 0.1em;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 6px;
+    }
+
+    .level-btn {
+      appearance: none;
+      border: 1px solid var(--uk-border);
+      background: #050505;
+      color: var(--uk-ink);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 7px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .level-btn:hover {
+      border-color: var(--uk-gold);
+      background: #141007;
+      color: var(--uk-gold);
+    }
+
+    .level-code {
+      color: var(--uk-gold);
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    select.uk-select {
+      background: var(--uk-surface);
+      color: var(--uk-ink);
+      border: 1px solid var(--uk-ink);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 5px 8px;
+      text-transform: uppercase;
+    }
+
+    .status-line {
+      font-size: 11px;
+      color: var(--uk-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .status-line.is-error { color: var(--uk-red-bright); }
+    .status-line.is-ok { color: var(--uk-ok); }
+
+    /* Unity player viewport */
+    #uk-player-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      z-index: 100;
+    }
+
+    #uk-player-root[hidden] { display: none; }
+
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      background: #000000;
+      cursor: crosshair;
+    }
+
+    #uk-loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #000000;
+    }
+
+    .uk-loading-box {
+      width: min(560px, 100%);
+      border: 2px solid #ffffff;
+      background: #000000;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .uk-progress-track {
+      width: 100%;
+      height: 14px;
+      border: 2px solid #ffffff;
+      background: #000000;
+      padding: 2px;
+    }
+
+    .uk-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #d9141e;
+      transition: width 90ms linear;
+    }
+
+    .uk-hud-bar {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 130;
+      display: flex;
+      gap: 6px;
+      opacity: 0.7;
+      transition: opacity 120ms ease;
+    }
+
+    .uk-hud-bar:hover { opacity: 1; }
+
+    @media (max-width: 600px) {
+      .title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="launcher-shell">
+    <header class="header-box">
+      <div>
+        <h1 class="title" id="launcher-title">ULTRAKILL // OFFLINE LAUNCHER</h1>
+        <div class="subtitle" id="launcher-subtitle">PORTABLE RUNNER FOR .UKPAK &amp; SINGLE-FILE HTML</div>
+      </div>
+      <div class="row">
+        <a class="uk-btn" id="btn-back-main" href="./index.html" hidden>MAIN SITE</a>
+        <a class="uk-btn" id="btn-open-downloader" href="./offline.html?mode=pak" hidden>GET .UKPAK</a>
+        <button type="button" class="uk-btn" id="btn-download-self" hidden>SAVE LAUNCHER (.HTML)</button>
+      </div>
+    </header>
+
+    <section class="panel" id="pak-picker-panel">
+      <h2 class="panel-title">1 // LOAD .UKPAK DATA BUNDLE</h2>
+      <label class="drop-zone" id="drop-zone" for="pak-file-input">
+        <span style="font-size: 14px; color: var(--uk-gold); letter-spacing: 0.1em;">DROP .UKPAK / .PAK FILE HERE OR CLICK TO BROWSE</span>
+        <span style="font-size: 11px; color: var(--uk-muted);">Reads only the manifest header from disk via File.slice() — zero full-file RAM pre-load.</span>
+        <input type="file" id="pak-file-input" accept=".ukpak,.pak,application/octet-stream" hidden>
+      </label>
+      <div class="status-line" id="picker-status">NO .UKPAK FILE LOADED.</div>
+    </section>
+
+    <section class="panel" id="bundle-panel" hidden>
+      <h2 class="panel-title" id="bundle-panel-title">2 // BUNDLE MANIFEST &amp; LAUNCH</h2>
+      <div class="meta-grid" id="bundle-meta"></div>
+
+      <div class="controls-strip">
+        <label>
+          DIFFICULTY:
+          <select class="uk-select" id="sel-difficulty">
+            <option value="0">HARMLESS</option>
+            <option value="1">LENIENT</option>
+            <option value="2" selected>STANDARD</option>
+            <option value="3">VIOLENT</option>
+            <option value="4">BRUTAL</option>
+          </select>
+        </label>
+        <label>
+          LAUNCH TARGET:
+          <select class="uk-select" id="sel-launch-mode">
+            <option value="level" selected>DIRECT TO SELECTED MISSION</option>
+            <option value="menu">CHAPTER MAIN MENU</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="chk-pointer-lock" checked> LOCK MOUSE ON CLICK
+        </label>
+      </div>
+
+      <div id="file-proto-note" class="status-line" hidden>
+        RUNNING OVER FILE:// — SAVES ARE SESSION-LOCAL UNLESS EXPORTED IN-GAME.
+      </div>
+
+      <div id="chapter-cards" style="display: flex; flex-direction: column; gap: 10px;"></div>
+    </section>
+  </main>
+
+  <div id="uk-player-root" hidden>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="uk-loading-overlay">
+      <div class="uk-loading-box">
+        <div class="row">
+          <strong style="letter-spacing: 0.14em; font-size: 16px;">ULTRAKILL</strong>
+          <span id="uk-progress-pct" style="font-size: 12px; color: var(--uk-gold);">0%</span>
+        </div>
+        <div class="uk-progress-track">
+          <div class="uk-progress-fill" id="uk-progress-fill"></div>
+        </div>
+        <div class="status-line" id="uk-loading-status">INITIALIZING...</div>
+      </div>
+    </div>
+    <div class="uk-hud-bar">
+      <button type="button" class="uk-btn is-danger" id="btn-exit-game" style="padding: 4px 10px; font-size: 11px;">EXIT TO LAUNCHER</button>
+    </div>
+  </div>
+
+  <!-- Embedded chapters registry + MIT fflate + MIT lzma_worker -->
+  <script id="uk-chapters-script">
+<!--INLINE_CHAPTERS-->
+  </script>
+  <script id="uk-lib-fflate" type="text/plain">
+<!--INLINE_FFLATE-->
+  </script>
+  <script id="uk-lib-lzma" type="text/plain">
+<!--INLINE_LZMA-->
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var isHttp = /^https?:$/i.test(window.location.protocol);
+      var btnBackMain = document.getElementById("btn-back-main");
+      var btnOpenDownloader = document.getElementById("btn-open-downloader");
+      var btnDownloadSelf = document.getElementById("btn-download-self");
+      var fileProtoNote = document.getElementById("file-proto-note");
+
+      if (isHttp) {
+        btnBackMain.hidden = false;
+        btnOpenDownloader.hidden = false;
+      } else {
+        fileProtoNote.hidden = false;
+      }
+
+      var pickerPanel = document.getElementById("pak-picker-panel");
+      var pickerStatus = document.getElementById("picker-status");
+      var bundlePanel = document.getElementById("bundle-panel");
+      var bundleMeta = document.getElementById("bundle-meta");
+      var chapterCards = document.getElementById("chapter-cards");
+      var dropZone = document.getElementById("drop-zone");
+      var fileInput = document.getElementById("pak-file-input");
+
+      var state = {
+        mode: "pak",
+        manifest: null,
+        pakFile: null,
+        singleChunkIndex: null,
+        launching: false
+      };
+
+      function fmtBytes(n) {
+        n = Number(n) || 0;
+        if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + " GiB";
+        if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + " MiB";
+        if (n >= 1024) return (n / 1024).toFixed(1) + " KiB";
+        return n + " B";
+      }
+
+      function setStatus(msg, cls) {
+        pickerStatus.textContent = msg;
+        pickerStatus.className = "status-line" + (cls ? (" " + cls) : "");
+      }
+
+      btnDownloadSelf.addEventListener("click", async function () {
+        var htmlText = "";
+        if (isHttp) {
+          try {
+            var r = await fetch("./launcher.html", { cache: "no-store" });
+            if (r.ok) htmlText = await r.text();
+          } catch (_) {}
+        }
+        if (!htmlText) {
+          htmlText = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        }
+        var blob = new Blob([htmlText], { type: "text/html;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "ULTRAKILL-Launcher.html";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          URL.revokeObjectURL(a.href);
+          a.remove();
+        }, 2000);
+      });
+
+      document.getElementById("btn-exit-game").addEventListener("click", function () {
+        window.location.reload();
+      });
+
+      function parseUkPakHeader(file) {
+        return file.slice(0, 12).arrayBuffer().then(function (headBuf) {
+          if (headBuf.byteLength < 12) throw new Error("File too small to be a .ukpak bundle.");
+          var u8 = new Uint8Array(headBuf);
+          var magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3], u8[4], u8[5], u8[6], u8[7]);
+          if (magic !== "UKPAK2\0\0") {
+            throw new Error("Invalid .ukpak magic header (expected UKPAK2).");
+          }
+          var dv = new DataView(headBuf);
+          var headerLen = dv.getUint32(8, true);
+          if (!headerLen || headerLen > 8 * 1024 * 1024 || 12 + headerLen > file.size) {
+            throw new Error("Corrupt .ukpak header length: " + headerLen);
+          }
+          return file.slice(12, 12 + headerLen).text().then(function (txt) {
+            var manifest = JSON.parse(txt.trim());
+            if (!manifest || manifest.format !== "ukpak-v2") {
+              throw new Error("Unsupported .ukpak manifest format.");
+            }
+            return manifest;
+          });
+        });
+      }
+
+      function indexSingleChunks() {
+        var map = {};
+        var nodes = document.querySelectorAll("script.uk-chunk");
+        for (var i = 0; i < nodes.length; i++) {
+          var el = nodes[i];
+          var b = el.getAttribute("data-bundle");
+          var idx = Number(el.getAttribute("data-idx") || "0");
+          if (!map[b]) map[b] = [];
+          map[b][idx] = el;
+        }
+        return map;
+      }
+
+      function b64ToUint8(b64) {
+        var clean = b64.replace(/\s+/g, "");
+        var bin = atob(clean);
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) {
+          out[i] = bin.charCodeAt(i);
+        }
+        return out;
+      }
+
+      // Dedicated Blob Web Worker for fast non-blocking DEFLATE / LZMA decompression
+      var workerCode = [
+        document.getElementById("uk-lib-fflate").textContent,
+        document.getElementById("uk-lib-lzma").textContent,
+        "(function(){",
+        "  function toU8(x){",
+        "    if (typeof x === 'string') return new TextEncoder().encode(x);",
+        "    if (x instanceof Uint8Array) return x;",
+        "    return Uint8Array.from(x);",
+        "  }",
+        "  self.onmessage = function(ev){",
+        "    var m = ev.data || {};",
+        "    try {",
+        "      var inp = new Uint8Array(m.buf);",
+        "      var out;",
+        "      if (m.codec === 'deflate') {",
+        "        out = self.fflate.unzlibSync(inp);",
+        "      } else if (m.codec === 'gzip') {",
+        "        out = self.fflate.gunzipSync(inp);",
+        "      } else if (m.codec === 'lzma') {",
+        "        out = toU8(self.LZMA.decompress(inp));",
+        "      } else {",
+        "        out = inp;",
+        "      }",
+        "      self.postMessage({ id: m.id, ok: true, buf: out.buffer }, [out.buffer]);",
+        "    } catch (err) {",
+        "      self.postMessage({ id: m.id, ok: false, error: String(err && err.message || err) });",
+        "    }",
+        "  };",
+        "})();"
+      ].join("\n");
+
+      var _workerPool = [];
+      var _workerCursor = 0;
+      var _workerPoolBroken = false;
+      var _workerReqId = 0;
+      var _workerPending = {};
+      var WORKER_POOL_SIZE = Math.min(6, Math.max(2, (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 4));
+
+      function getDecompWorker() {
+        if (_workerPoolBroken) return null;
+        if (_workerPool.length < WORKER_POOL_SIZE) {
+          try {
+            var wb = new Blob([workerCode], { type: "application/javascript" });
+            var wu = URL.createObjectURL(wb);
+            var w = new Worker(wu);
+            URL.revokeObjectURL(wu);
+            w.onmessage = function (ev) {
+              var d = ev.data || {};
+              var cb = _workerPending[d.id];
+              if (!cb) return;
+              delete _workerPending[d.id];
+              if (d.ok) cb.resolve(new Uint8Array(d.buf));
+              else cb.reject(new Error(d.error || "Worker decompression failed"));
+            };
+            w.onerror = function () {
+              _workerPoolBroken = true;
+            };
+            _workerPool.push(w);
+            return w;
+          } catch (_) {
+            _workerPoolBroken = true;
+            return null;
+          }
+        }
+        var picked = _workerPool[_workerCursor % _workerPool.length];
+        _workerCursor++;
+        return picked;
+      }
+
+      // Main-thread fallback if Blob Workers are restricted
+      var _fallbackLibsLoaded = false;
+      function decompressMainFallback(u8, codec) {
+        if (codec === "store") return Promise.resolve(u8);
+        if (codec === "gzip" && typeof DecompressionStream === "function") {
+          var ds = new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"));
+          return new Response(ds).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
+        }
+        if (!_fallbackLibsLoaded) {
+          _fallbackLibsLoaded = true;
+          (0, eval)(document.getElementById("uk-lib-fflate").textContent);
+          (0, eval)(document.getElementById("uk-lib-lzma").textContent);
+        }
+        if (codec === "deflate") return Promise.resolve(window.fflate.unzlibSync(u8));
+        if (codec === "gzip") return Promise.resolve(window.fflate.gunzipSync(u8));
+        if (codec === "lzma") {
+          return new Promise(function (resolve, reject) {
+            window.LZMA.decompress(u8, function (res, err) {
+              if (err) reject(new Error(String(err)));
+              else resolve(typeof res === "string" ? new TextEncoder().encode(res) : Uint8Array.from(res));
+            });
+          });
+        }
+        return Promise.resolve(u8);
+      }
+
+      function decompressBuffer(u8, codec) {
+        if (!codec || codec === "store") return Promise.resolve(u8);
+        var w = getDecompWorker();
+        if (!w) return decompressMainFallback(u8, codec);
+        return new Promise(function (resolve, reject) {
+          var id = ++_workerReqId;
+          _workerPending[id] = { resolve: resolve, reject: reject };
+          var copy = u8.slice();
+          w.postMessage({ id: id, codec: codec, buf: copy.buffer }, [copy.buffer]);
+        });
+      }
+
+      async function readBundleFromPak(bundleSpec, entries, onBlockProgress) {
+        var blocks = bundleSpec.blocks || [];
+        // Fast zero-copy path for Level 0 (uncompressed single contiguous block for 1 entry)
+        if (blocks.length === 1 && (!blocks[0].codec || blocks[0].codec === "store") && entries.length === 1) {
+          if (onBlockProgress) onBlockProgress(1, 1);
+          return [state.pakFile.slice(blocks[0].offset, blocks[0].offset + blocks[0].compSize, entries[0].mime)];
+        }
+        var outArrays = entries.map(function () { return []; });
+        var entryIdx = 0;
+        var entryWritten = 0;
+        var doneCount = 0;
+
+        async function decodeOne(blk) {
+          var sliceBlob = state.pakFile.slice(blk.offset, blk.offset + blk.compSize);
+          var rawBytes;
+          if (!blk.codec || blk.codec === "store") {
+            rawBytes = new Uint8Array(await sliceBlob.arrayBuffer());
+          } else {
+            var compBytes = new Uint8Array(await sliceBlob.arrayBuffer());
+            rawBytes = await decompressBuffer(compBytes, blk.codec);
+          }
+          doneCount++;
+          if (onBlockProgress) onBlockProgress(doneCount, blocks.length);
+          return rawBytes;
+        }
+
+        // Process bounded batches in parallel across CPU workers while appending in strict block order
+        var batchSize = WORKER_POOL_SIZE;
+        for (var start = 0; start < blocks.length; start += batchSize) {
+          var batch = blocks.slice(start, start + batchSize);
+          var decoded = await Promise.all(batch.map(decodeOne));
+          for (var di = 0; di < decoded.length; di++) {
+            var rawBytes = decoded[di];
+            var offset = 0;
+            while (offset < rawBytes.byteLength) {
+              while (entryIdx < entries.length && entries[entryIdx].size && entryWritten >= entries[entryIdx].size) {
+                entryIdx++;
+                entryWritten = 0;
+              }
+              if (entryIdx >= entries.length) break;
+              var cap = entries[entryIdx].size ? (entries[entryIdx].size - entryWritten) : (rawBytes.byteLength - offset);
+              var take = Math.min(cap, rawBytes.byteLength - offset);
+              outArrays[entryIdx].push(rawBytes.subarray(offset, offset + take));
+              entryWritten += take;
+              offset += take;
+            }
+          }
+        }
+        return entries.map(function (ent, i) {
+          return new Blob(outArrays[i], { type: ent.mime || "application/octet-stream" });
+        });
+      }
+
+      async function readBundleFromSingleChunks(bundleId, bundleSpec, entries, onChunkProgress) {
+        var nodes = state.singleChunkIndex[bundleId] || [];
+        var codec = bundleSpec.codec || "store";
+        var compBlobs = [];
+        for (var i = 0; i < nodes.length; i++) {
+          if (!nodes[i]) continue;
+          compBlobs.push(b64ToUint8(nodes[i].textContent));
+          if (onChunkProgress) onChunkProgress(i + 1, nodes.length, "DECODING");
+          if (i % 4 === 3) await new Promise(function (r) { setTimeout(r, 0); });
+        }
+        var stream;
+        if (codec === "gzip" && typeof DecompressionStream === "function") {
+          stream = new Blob(compBlobs).stream().pipeThrough(new DecompressionStream("gzip"));
+        } else if (codec === "store") {
+          stream = new Blob(compBlobs).stream();
+        } else {
+          if (onChunkProgress) onChunkProgress(nodes.length, nodes.length, "DECOMPRESSING");
+          var raw = await decompressBuffer(new Uint8Array(await new Blob(compBlobs).arrayBuffer()), codec);
+          compBlobs = null;
+          var blobs = [];
+          var off = 0;
+          for (var ei = 0; ei < entries.length; ei++) {
+            var sz = entries[ei].size || (raw.byteLength - off);
+            blobs.push(new Blob([raw.subarray(off, off + sz)], { type: entries[ei].mime || "application/octet-stream" }));
+            off += sz;
+          }
+          return blobs;
+        }
+        compBlobs = null;
+        if (onChunkProgress) onChunkProgress(nodes.length, nodes.length, "UNPACKING");
+        var reader = stream.getReader();
+        var outArrays = entries.map(function () { return []; });
+        var entryIdx = 0;
+        var entryWritten = 0;
+        while (true) {
+          var step = await reader.read();
+          if (step.done) break;
+          var buf = step.value;
+          if (!buf || !buf.byteLength) continue;
+          var pos = 0;
+          while (pos < buf.byteLength) {
+            while (entryIdx < entries.length && entries[entryIdx].size && entryWritten >= entries[entryIdx].size) {
+              entryIdx++;
+              entryWritten = 0;
+            }
+            if (entryIdx >= entries.length) break;
+            var cap = entries[entryIdx].size ? (entries[entryIdx].size - entryWritten) : (buf.byteLength - pos);
+            var take = Math.min(cap, buf.byteLength - pos);
+            outArrays[entryIdx].push(buf.subarray(pos, pos + take));
+            entryWritten += take;
+            pos += take;
+          }
+        }
+        return entries.map(function (ent, idx) {
+          return new Blob(outArrays[idx], { type: ent.mime || "application/octet-stream" });
+        });
+      }
+
+      async function loadSharedAssetBlob(key, mime) {
+        if (state.mode === "pak") {
+          var spec = state.manifest.shared && state.manifest.shared[key];
+          if (!spec) return null;
+          var res = await readBundleFromPak(spec, [{ kind: key, size: spec.rawSize, mime: mime }]);
+          return res[0];
+        } else {
+          var sspec = state.manifest.bundles && state.manifest.bundles[key];
+          if (!sspec) return null;
+          var sres = await readBundleFromSingleChunks(key, sspec, [{ kind: key, size: sspec.rawSize, mime: mime }]);
+          return sres[0];
+        }
+      }
+
+      function renderManifestUI(manifest) {
+        state.manifest = manifest;
+        bundlePanel.hidden = false;
+
+        var chMap = manifest.chapters || {};
+        var chIds = Object.keys(chMap);
+        var selectedScenes = manifest.selectedScenes || null;
+        var compDesc = manifest.compression
+          ? ((manifest.compression.label || manifest.compression.codec || "store").toUpperCase() + " (LVL " + (manifest.compression.level ?? 0) + ")")
+          : "EMBEDDED";
+
+        var missionCount = 0;
+        var defs = window.ULTRAKILL_CHAPTER_DEFS || [];
+        defs.forEach(function (ch) {
+          if (!chMap[ch.id]) return;
+          var allow = selectedScenes && Array.isArray(selectedScenes[ch.id]) ? new Set(selectedScenes[ch.id]) : null;
+          ch.layers.forEach(function (layer) {
+            layer.levels.forEach(function (lv) {
+              if (!allow || allow.has(lv.scene)) missionCount++;
+            });
+          });
+        });
+
+        bundleMeta.innerHTML = "";
+        [
+          ["CHAPTERS INCLUDED", chIds.length + " (" + chIds.join(", ").toUpperCase() + ")"],
+          ["MISSIONS AVAILABLE", String(missionCount)],
+          ["COMPRESSION", compDesc],
+          ["CONTAINER", state.mode === "pak" ? fmtBytes(state.pakFile.size) : "SINGLE-FILE HTML"]
+        ].forEach(function (pair) {
+          var cell = document.createElement("div");
+          cell.className = "meta-cell";
+          cell.innerHTML = "<div class='meta-k'></div><div class='meta-v'></div>";
+          cell.querySelector(".meta-k").textContent = pair[0];
+          cell.querySelector(".meta-v").textContent = pair[1];
+          bundleMeta.appendChild(cell);
+        });
+
+        chapterCards.innerHTML = "";
+        defs.forEach(function (ch) {
+          var chSpec = chMap[ch.id];
+          if (!chSpec) return;
+          var allow = selectedScenes && Array.isArray(selectedScenes[ch.id]) ? new Set(selectedScenes[ch.id]) : null;
+          var firstScene = null;
+
+          var card = document.createElement("div");
+          card.className = "chapter-card";
+
+          var head = document.createElement("div");
+          head.className = "chapter-head";
+          var titleEl = document.createElement("div");
+          titleEl.className = "chapter-title";
+          titleEl.textContent = ch.title + " (" + fmtBytes(chSpec.rawSize || 0) + " RAW)";
+
+          var menuBtn = document.createElement("button");
+          menuBtn.type = "button";
+          menuBtn.className = "uk-btn is-primary";
+          menuBtn.textContent = "BOOT MAIN MENU";
+          menuBtn.addEventListener("click", function () {
+            launchChapter(ch.id, "Main Menu");
+          });
+
+          head.appendChild(titleEl);
+          head.appendChild(menuBtn);
+          card.appendChild(head);
+
+          ch.layers.forEach(function (layer) {
+            var visibleLevels = layer.levels.filter(function (lv) {
+              return !allow || allow.has(lv.scene);
+            });
+            if (!visibleLevels.length) return;
+            var lb = document.createElement("div");
+            lb.className = "layer-block";
+            var ln = document.createElement("div");
+            ln.className = "layer-name";
+            ln.textContent = layer.name;
+            lb.appendChild(ln);
+
+            var grid = document.createElement("div");
+            grid.className = "level-grid";
+            visibleLevels.forEach(function (lv) {
+              if (!firstScene) firstScene = lv.scene;
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "level-btn";
+              btn.innerHTML = "<span class='level-code'></span><span style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'></span>";
+              btn.querySelector(".level-code").textContent = lv.code;
+              btn.querySelectorAll("span")[1].textContent = lv.label;
+              btn.addEventListener("click", function () {
+                var target = document.getElementById("sel-launch-mode").value === "menu" ? "Main Menu" : lv.scene;
+                launchChapter(ch.id, target);
+              });
+              grid.appendChild(btn);
+            });
+            lb.appendChild(grid);
+            card.appendChild(lb);
+          });
+
+          chapterCards.appendChild(card);
+        });
+      }
+
+      async function launchChapter(chapterId, sceneName) {
+        if (state.launching) return;
+        state.launching = true;
+
+        var playerRoot = document.getElementById("uk-player-root");
+        var overlay = document.getElementById("uk-loading-overlay");
+        var progFill = document.getElementById("uk-progress-fill");
+        var progPct = document.getElementById("uk-progress-pct");
+        var statusEl = document.getElementById("uk-loading-status");
+        var canvas = document.getElementById("unity-canvas");
+
+        function setLoad(ratio, label) {
+          var r = Math.max(0, Math.min(1, Number(ratio) || 0));
+          progFill.style.width = (r * 100).toFixed(1) + "%";
+          progPct.textContent = Math.round(r * 100) + "%";
+          if (label) statusEl.textContent = label;
+        }
+
+        document.getElementById("launcher-shell").hidden = true;
+        document.body.classList.add("is-playing");
+        playerRoot.hidden = false;
+        setLoad(0.02, "UNPACKING FONT & LOADER...");
+
+        // Set ?scene= safely for Bootstrap.cs
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set("scene", sceneName);
+          if (window.location.protocol !== "file:") {
+            history.replaceState(null, "", url.pathname + url.search + url.hash);
+          } else {
+            window.location.hash = "scene=" + encodeURIComponent(sceneName);
+          }
+        } catch (_) {
+          try { window.location.hash = "scene=" + encodeURIComponent(sceneName); } catch (_2) {}
+        }
+
+        // Write difficulty choice into localStorage / prefs if accessible
+        try {
+          var diffVal = Number(document.getElementById("sel-difficulty").value || "2");
+          localStorage.setItem("ultrakill.offline.difficulty", String(diffVal));
+        } catch (_) {}
+
+        var createdUrls = [];
+        try {
+          var fontBlob = await loadSharedAssetBlob("fontTtf", "font/ttf");
+          if (fontBlob) {
+            var fontUrl = URL.createObjectURL(fontBlob);
+            createdUrls.push(fontUrl);
+            var st = document.createElement("style");
+            st.textContent = "@font-face{font-family:'VCR OSD Mono';src:url('" + fontUrl + "') format('truetype');}";
+            document.head.appendChild(st);
+          }
+
+          var splashBlob = await loadSharedAssetBlob("splashWebm", "video/webm");
+          if (splashBlob) {
+            var origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+              var u = typeof input === "string" ? input : (input && input.url ? input.url : "");
+              if (/\/splashscreen\.webm(?:[?#]|$)/i.test(u) || u === "splashscreen.webm") {
+                return Promise.resolve(new Response(splashBlob, { status: 200, headers: { "Content-Type": "video/webm" } }));
+              }
+              return origFetch(input, init);
+            };
+          }
+
+          var loaderBlob = await loadSharedAssetBlob("loaderJs", "application/javascript");
+          if (!loaderBlob) throw new Error("Missing Unity loader.js inside offline bundle.");
+          var loaderUrl = URL.createObjectURL(loaderBlob);
+          createdUrls.push(loaderUrl);
+          await new Promise(function (resolve, reject) {
+            var s = document.createElement("script");
+            s.src = loaderUrl;
+            s.onload = resolve;
+            s.onerror = function () { reject(new Error("Failed to load Unity WebGL loader script.")); };
+            document.body.appendChild(s);
+          });
+          if (typeof window.createUnityInstance !== "function") {
+            throw new Error("createUnityInstance unavailable after loading loader.js.");
+          }
+
+          var chSpec = state.manifest.chapters[chapterId];
+          var rtHash = chSpec.runtimeHash;
+          var rtSpec = state.mode === "pak"
+            ? state.manifest.runtimes[rtHash]
+            : state.manifest.bundles["runtime-" + rtHash];
+
+          setLoad(0.08, "UNPACKING UNITY RUNTIME...");
+          var rtBlobs = state.mode === "pak"
+            ? await readBundleFromPak(rtSpec, rtSpec.entries, function (done, total) {
+                setLoad(0.08 + 0.16 * (done / total), "UNPACKING RUNTIME BLOCK " + done + "/" + total + "...");
+              })
+            : await readBundleFromSingleChunks("runtime-" + rtHash, rtSpec, rtSpec.entries, function (done, total, verb) {
+                setLoad(0.08 + 0.16 * (done / total), verb + " RUNTIME " + done + "/" + total + "...");
+              });
+
+          var fwUrl = null;
+          var wasmUrl = null;
+          rtSpec.entries.forEach(function (ent, idx) {
+            var u = URL.createObjectURL(rtBlobs[idx]);
+            createdUrls.push(u);
+            if (ent.kind === "framework") fwUrl = u;
+            else if (ent.kind === "wasm") wasmUrl = u;
+          });
+
+          setLoad(0.24, "UNPACKING CHAPTER DATA (" + chapterId.toUpperCase() + ")...");
+          var dataEntries = [{ kind: "data", name: chSpec.dataName || (chapterId + ".data"), size: chSpec.rawSize, mime: "application/octet-stream" }];
+          var dataBlobs = state.mode === "pak"
+            ? await readBundleFromPak(chSpec, dataEntries, function (done, total) {
+                setLoad(0.24 + 0.50 * (done / total), "UNPACKING " + chapterId.toUpperCase() + " BLOCK " + done + "/" + total + "...");
+              })
+            : await readBundleFromSingleChunks(chSpec.bundleId || ("data-" + chapterId), chSpec, dataEntries, function (done, total, verb) {
+                setLoad(0.24 + 0.50 * (done / total), verb + " " + chapterId.toUpperCase() + " CHUNK " + done + "/" + total + "...");
+              });
+
+          var dataUrl = URL.createObjectURL(dataBlobs[0]);
+          createdUrls.push(dataUrl);
+          _workerPool.splice(0).forEach(function (w) { try { w.terminate(); } catch (_) {} });
+
+          setLoad(0.76, "COMPILING WEBASSEMBLY & STARTING ENGINE...");
+          var config = {
+            dataUrl: dataUrl,
+            frameworkUrl: fwUrl,
+            codeUrl: wasmUrl,
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "Hakita",
+            productName: "ULTRAKILL",
+            productVersion: "1.0",
+            cacheControl: function () { return "no-store"; }
+          };
+
+          if (document.getElementById("chk-pointer-lock").checked) {
+            canvas.addEventListener("click", function () {
+              if (!document.pointerLockElement && canvas.requestPointerLock) {
+                try { canvas.requestPointerLock(); } catch (_) {}
+              }
+            });
+          }
+
+          var unityInstance = await window.createUnityInstance(canvas, config, function (p) {
+            setLoad(0.76 + 0.24 * (Number(p) || 0), "BOOTING ENGINE...");
+          });
+          window.unityInstance = unityInstance;
+          createdUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (_) {} });
+          setLoad(1, "READY");
+          overlay.style.display = "none";
+        } catch (err) {
+          statusEl.textContent = "ERROR: " + (err && err.message ? err.message : String(err));
+          statusEl.className = "status-line is-error";
+          state.launching = false;
+        }
+      }
+
+      async function handlePakFile(file) {
+        if (!file) return;
+        setStatus("READING HEADER: " + file.name + " (" + fmtBytes(file.size) + ")...");
+        try {
+          state.pakFile = file;
+          var manifest = await parseUkPakHeader(file);
+          setStatus("LOADED " + file.name + " (" + Object.keys(manifest.chapters || {}).length + " CHAPTERS).", "is-ok");
+          renderManifestUI(manifest);
+        } catch (err) {
+          setStatus("FAILED TO READ .UKPAK: " + (err && err.message ? err.message : String(err)), "is-error");
+        }
+      }
+
+      function initEmbeddedOrPicker() {
+        var manifestEl = document.getElementById("uk-manifest");
+        var isSingleFile = Boolean(manifestEl && manifestEl.textContent.trim());
+        state.mode = isSingleFile ? "single" : "pak";
+
+        if (isSingleFile) {
+          btnDownloadSelf.hidden = true;
+          document.getElementById("launcher-title").textContent = "ULTRAKILL // OFFLINE SINGLE-FILE";
+          document.getElementById("launcher-subtitle").textContent = "SELF-CONTAINED BASE64 CHUNK EDITION";
+          document.title = "ULTRAKILL // OFFLINE EDITION";
+          pickerPanel.hidden = true;
+          try {
+            state.singleChunkIndex = indexSingleChunks();
+            var parsedManifest = JSON.parse(manifestEl.textContent);
+            renderManifestUI(parsedManifest);
+          } catch (err) {
+            pickerPanel.hidden = false;
+            setStatus("FAILED TO PARSE EMBEDDED MANIFEST: " + err.message, "is-error");
+          }
+        } else {
+          btnDownloadSelf.hidden = false;
+          fileInput.addEventListener("change", function () {
+            if (this.files && this.files[0]) handlePakFile(this.files[0]);
+          });
+          dropZone.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            dropZone.classList.add("is-dragover");
+          });
+          dropZone.addEventListener("dragleave", function () {
+            dropZone.classList.remove("is-dragover");
+          });
+          dropZone.addEventListener("drop", function (e) {
+            e.preventDefault();
+            dropZone.classList.remove("is-dragover");
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+              handlePakFile(e.dataTransfer.files[0]);
+            }
+          });
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initEmbeddedOrPicker);
+      } else {
+        initEmbeddedOrPicker();
+      }
+    })();
+  </script>
+</body>
+</html>
