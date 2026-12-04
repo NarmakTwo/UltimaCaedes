@@ -47,6 +47,9 @@ Shader "ULTRAKILL/BasicPortal" {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.screenPos = ComputeScreenPos(o.pos);
+                #if defined(SHADER_API_GLES3)
+                    if (o.pos.w > 0.0 && o.pos.z < -o.pos.w) o.pos.z = -o.pos.w * 0.9999;
+                #endif
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
                 return o;
             }
@@ -109,6 +112,9 @@ Shader "ULTRAKILL/BasicPortal" {
                 float4 wp = mul(unity_ObjectToWorld, v.vertex);
                 o.worldPos = wp.xyz;
                 o.fallbackPos = ComputeScreenPos(mul(_FallbackViewMatrix, wp));
+                #if defined(SHADER_API_GLES3)
+                    if (o.pos.w > 0.0 && o.pos.z < -o.pos.w) o.pos.z = -o.pos.w * 0.9999;
+                #endif
                 return o;
             }
 

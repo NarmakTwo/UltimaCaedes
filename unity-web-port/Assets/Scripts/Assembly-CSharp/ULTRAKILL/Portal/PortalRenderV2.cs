@@ -229,15 +229,29 @@ namespace ULTRAKILL.Portal
 			{
 			}
 
-			public unsafe static void Invoke([NoAlias] ref NativeList<OnscreenPortalData> data, ulong bitset, [NoAlias] ref NativeArray<bool> visibility)
+			public unsafe static void Invoke([NoAlias] ref NativeList<OnscreenPortalData> data, ulong bitset, [NoAlias] ref NativeArray<bool> visibility, int maxTrackedBits)
 			{
-				UpdateOcclusionBurst_0024BurstManaged(ref data, bitset, ref visibility);
+				UpdateOcclusionBurst_0024BurstManaged(ref data, bitset, ref visibility, maxTrackedBits);
 			}
 		}
 
 		private const int EVENT_BEGIN_READBACK = 1001;
 
 		private const int EVENT_FETCH_RESULTS = 1002;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private const int OCCLUSION_MAX_BITS = 32;
+
+		private const float OCCLUSION_BIT_SCALE = 255f;
+
+		private const RenderTextureFormat OCCLUSION_RT_FORMAT = RenderTextureFormat.ARGB32;
+#else
+		private const int OCCLUSION_MAX_BITS = 64;
+
+		private const float OCCLUSION_BIT_SCALE = 65535f;
+
+		private const RenderTextureFormat OCCLUSION_RT_FORMAT = RenderTextureFormat.ARGB64;
+#endif
 
 		[Space(10f)]
 		public bool doOcclusionPass;
@@ -313,7 +327,10 @@ namespace ULTRAKILL.Portal
 
 		public Texture2D testOcclusionMap;
 
-#if !UNITY_WEBGL
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private Texture2D occlusionReadbackTex;
+#endif
+#if !UNITY_WEBGL || UNITY_EDITOR
 		private float[] texArray;
 
 		private AsyncGPUReadbackRequest occlusionReadback;
@@ -348,6 +365,8 @@ namespace ULTRAKILL.Portal
 		private int portalClipPlaneID = Shader.PropertyToID("_PortalClipPlane");
 
 		private int skipOcclusionDiscardID = Shader.PropertyToID("_SkipOcclusionDiscard");
+
+		private int portalBitMaxValueID = Shader.PropertyToID("_PortalBitMaxValue");
 
 		private int portalCamForwardID = Shader.PropertyToID("_PortalCamForward");
 
@@ -419,9 +438,6 @@ namespace ULTRAKILL.Portal
 
 		private void Start()
 		{
-#if UNITY_WEBGL
-			doOcclusionPass = false;
-#endif
 			InitializeMesh();
 			pph = MonoSingleton<PostProcessV2_Handler>.Instance;
 			_ = pph.mainTex;
@@ -472,9 +488,6 @@ namespace ULTRAKILL.Portal
 
 		public unsafe void Setup(PortalScene portalScene, Camera mainCamera, Camera portalCamera)
 		{
-#if UNITY_WEBGL
-			doOcclusionPass = false;
-#endif
 			scene = portalScene;
 			mainCam = mainCamera;
 			portalCam = portalCamera;
@@ -806,6 +819,13 @@ namespace ULTRAKILL.Portal
 			PostProcessV2_Handler.TryDestroyTexture(portalCompositeColor, destroyImmediate: true);
 			PostProcessV2_Handler.TryDestroyTexture(portalCompositeDepth, destroyImmediate: true);
 			PostProcessV2_Handler.TryDestroyTexture(portalCompositeOutlineData, destroyImmediate: true);
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (occlusionReadbackTex != null)
+			{
+				UnityEngine.Object.DestroyImmediate(occlusionReadbackTex);
+				occlusionReadbackTex = null;
+			}
+#endif
 			if (portalCompositeOcclusionData != null)
 			{
 				for (int i = 0; i < portalCompositeOcclusionData.Length; i++)
@@ -844,7 +864,7 @@ namespace ULTRAKILL.Portal
 			screenArea = width * height;
 			if (portalOcclusionData == null)
 			{
-				portalOcclusionData = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB64, RenderTextureReadWrite.Linear)
+				portalOcclusionData = new RenderTexture(width, height, 0, OCCLUSION_RT_FORMAT, RenderTextureReadWrite.Linear)
 				{
 					name = "Portal Occlusion Data",
 					antiAliasing = 1,
@@ -852,6 +872,12 @@ namespace ULTRAKILL.Portal
 				};
 				portalOcclusionDataIdentifier = new RenderTargetIdentifier(portalOcclusionData);
 			}
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (occlusionReadbackTex == null)
+			{
+				occlusionReadbackTex = new Texture2D(1, 1, TextureFormat.RGBA32, mipChain: false, linear: true);
+			}
+#endif
 			if (portalCompositeIdentifiers == null || portalCompositeIdentifiers.Length != 2)
 			{
 				portalCompositeIdentifiers = new RenderTargetIdentifier[2];
@@ -883,7 +909,7 @@ namespace ULTRAKILL.Portal
 				};
 				portalCompositeDepthIdentifier = new RenderTargetIdentifier(portalCompositeDepth);
 			}
-			bitsetMaxMip = Mathf.FloorToInt(Mathf.Log(Mathf.Max(width, height), 2f));
+			bitsetMaxMip = Mathf.CeilToInt(Mathf.Log(Mathf.Max(width, height), 2f));
 			int num = Mathf.Max(1, bitsetMaxMip + 1);
 			portalCompositeOcclusionData = new RenderTexture[num];
 			portalCompositeOcclusionDataIdentifiers = new RenderTargetIdentifier[portalCompositeOcclusionData.Length];
@@ -891,7 +917,7 @@ namespace ULTRAKILL.Portal
 			int num3 = height;
 			for (int i = 0; i < num; i++)
 			{
-				RenderTexture renderTexture = new RenderTexture(num2, num3, 0, RenderTextureFormat.ARGB64, RenderTextureReadWrite.Linear)
+				RenderTexture renderTexture = new RenderTexture(num2, num3, 0, OCCLUSION_RT_FORMAT, RenderTextureReadWrite.Linear)
 				{
 					name = $"Portal Composite Occlusion Data Mip {i}",
 					antiAliasing = 1,
@@ -900,10 +926,8 @@ namespace ULTRAKILL.Portal
 				renderTexture.Create();
 				portalCompositeOcclusionData[i] = renderTexture;
 				portalCompositeOcclusionDataIdentifiers[i] = new RenderTargetIdentifier(renderTexture);
-				num2 /= 2;
-				num3 /= 2;
-				num2 = ((num2 <= 0) ? 1 : num2);
-				num3 = ((num3 <= 0) ? 1 : num3);
+				num2 = Mathf.Max(1, (num2 + 1) >> 1);
+				num3 = Mathf.Max(1, (num3 + 1) >> 1);
 			}
 			PostProcessV2_Handler instance = MonoSingleton<PostProcessV2_Handler>.Instance;
 			instance.buffers[0] = instance.mainTex.colorBuffer;
@@ -1024,7 +1048,7 @@ namespace ULTRAKILL.Portal
 						cb.SetViewProjectionMatrices(reference2, defaultProjectionMatrix);
 					}
 					int depthSortedIndex = unsafeReadOnlyPtr2[(int)reference.onscreenIndex].depthSortedIndex;
-					Vector4 value = ((depthSortedIndex >= 64) ? Vector4.zero : IndexToBitMask(depthSortedIndex));
+					Vector4 value = ((depthSortedIndex >= OCCLUSION_MAX_BITS) ? Vector4.zero : IndexToBitMask(depthSortedIndex));
 					cb.SetGlobalVector(portalDrawBitID, value);
 					cb.DrawMesh(totalPortalMesh, identityMatrix, portalCompositeMaterial, reference.handleIndex + 1, 0);
 					cb.SetInvertCulling(invertCulling: false);
@@ -1056,31 +1080,30 @@ namespace ULTRAKILL.Portal
 					{
 						cb.SetViewProjectionMatrices(reference2, defaultProjectionMatrix);
 					}
-					cb.SetGlobalFloat(InMirroredSpaceID, reference.inMirroredSpace ? 1f : 0f);
+					cb.SetGlobalFloat(InMirroredSpaceID, scene.nativeScene.renderPortals[reference.parentHandleIndex].renderData.mirror ? 1f : 0f);
 					int submeshIndex = reference.parentHandleIndex + 1;
 					cb.DrawMesh(totalPortalMesh, identityMatrix, portalCompositeMaterial, submeshIndex, 2);
 					cb.DrawMesh(totalPortalMesh, identityMatrix, portalCompositeMaterial, submeshIndex, 3);
 					cb.SetInvertCulling(invertCulling: false);
 					cb.SetRenderTarget(portalOcclusionDataIdentifier, instance.depthBuffer.depthBuffer);
-					cb.ClearRenderTarget(clearDepth: true, clearColor: false, Color.clear);
+					cb.ClearRenderTarget(clearDepth: true, clearColor: true, Color.clear);
 				}
 			}
+			cb.SetGlobalFloat(portalBitMaxValueID, OCCLUSION_BIT_SCALE);
 			cb.SetGlobalTexture(portalDepthID, instance.depthBuffer.depthBuffer);
 			cb.SetGlobalTexture(portalOcclusionDataID, portalOcclusionDataIdentifier);
 			cb.SetGlobalTexture(portalCompositeOcclusionDataID, renderTargetIdentifier);
-#if !UNITY_WEBGL
-			if (doOcclusionPass)
+			if (doOcclusionPass && onscreenPortalData.Length > 0)
 			{
 				for (int j = 0; j < bitsetMaxMip; j++)
 				{
 					cb.SetGlobalTexture(portalOcclusionDataID, portalCompositeOcclusionDataIdentifiers[j]);
-					cb.SetRenderTarget(portalCompositeOcclusionDataIdentifiers[j + 1]);
-					cb.DrawProcedural(identityMatrix, portalBitset64DownsampleMat, 0, MeshTopology.Triangles, 3, 1);
+					cb.Blit(portalCompositeOcclusionDataIdentifiers[j], portalCompositeOcclusionDataIdentifiers[j + 1], portalBitset64DownsampleMat, 0);
 				}
+				cb.SetGlobalTexture(portalOcclusionDataID, portalOcclusionDataIdentifier);
 			}
-#endif
 			Graphics.ExecuteCommandBuffer(cb);
-#if !UNITY_WEBGL
+#if !UNITY_WEBGL || UNITY_EDITOR
 			if (doOcclusionPass)
 			{
 				occlusionReadback = AsyncGPUReadback.Request(portalCompositeOcclusionData[bitsetMaxMip], 0, OnOcclusionReadbackCompleted);
@@ -1089,7 +1112,7 @@ namespace ULTRAKILL.Portal
 			GL.Flush();
 		}
 
-#if !UNITY_WEBGL
+#if !UNITY_WEBGL || UNITY_EDITOR
 		private static void OnOcclusionReadbackCompleted(AsyncGPUReadbackRequest request)
 		{
 			MonoSingleton<PortalManagerV2>.Instance.render.occlusionBitset = request.GetData<ulong>()[0];
@@ -1098,18 +1121,20 @@ namespace ULTRAKILL.Portal
 
 		private static Vector4 IndexToBitMask(int index)
 		{
-			int num = index % 16;
+			int bitsPerChan = OCCLUSION_MAX_BITS / 4;
+			int num = index % bitsPerChan;
 			int num2 = 1 << num;
 			Vector4 zero = Vector4.zero;
-			if (index < 16)
+			int chan = index / bitsPerChan;
+			if (chan == 0)
 			{
 				zero.x = num2;
 			}
-			else if (index < 32)
+			else if (chan == 1)
 			{
 				zero.y = num2;
 			}
-			else if (index < 48)
+			else if (chan == 2)
 			{
 				zero.z = num2;
 			}
@@ -1117,13 +1142,13 @@ namespace ULTRAKILL.Portal
 			{
 				zero.w = num2;
 			}
-			return zero / 65535f;
+			return zero / OCCLUSION_BIT_SCALE;
 		}
 
 		[BurstCompile(CompileSynchronously = true, DisableSafetyChecks = true)]
-		public static void UpdateOcclusionBurst([NoAlias] ref NativeList<OnscreenPortalData> data, ulong bitset, [NoAlias] ref NativeArray<bool> visibility)
+		public static void UpdateOcclusionBurst([NoAlias] ref NativeList<OnscreenPortalData> data, ulong bitset, [NoAlias] ref NativeArray<bool> visibility, int maxTrackedBits)
 		{
-			UpdateOcclusionBurst_00002A18_0024BurstDirectCall.Invoke(ref data, bitset, ref visibility);
+			UpdateOcclusionBurst_00002A18_0024BurstDirectCall.Invoke(ref data, bitset, ref visibility, maxTrackedBits);
 		}
 
 		public unsafe void Render(Camera cam)
@@ -1157,19 +1182,40 @@ namespace ULTRAKILL.Portal
 			_ = RenderSettings.fogColor;
 			_ = RenderSettings.fogStartDistance;
 			_ = RenderSettings.fogEndDistance;
-#if !UNITY_WEBGL
-			if (doOcclusionPass)
+			if (scene == null || !scene.nativeScene.valid || !scene.nativeScene.renderPortals.IsCreated || scene.nativeScene.renderPortals.Length == 0)
 			{
+				return;
+			}
+			Shader.SetGlobalFloat(portalBitMaxValueID, OCCLUSION_BIT_SCALE);
+			if (doOcclusionPass && onscreenPortalData.Length > 0)
+			{
+				if (portalVisibility.Length < onscreenPortalData.Length)
+				{
+					portalVisibility.Dispose();
+					portalVisibility = new NativeArray<bool>(Mathf.NextPowerOfTwo(onscreenPortalData.Length), Allocator.Persistent);
+				}
+#if UNITY_WEBGL && !UNITY_EDITOR
+				if (portalCompositeOcclusionData != null && bitsetMaxMip >= 0 && bitsetMaxMip < portalCompositeOcclusionData.Length)
+				{
+					if (occlusionReadbackTex == null)
+					{
+						occlusionReadbackTex = new Texture2D(1, 1, TextureFormat.RGBA32, mipChain: false, linear: true);
+					}
+					RenderTexture prevActive = RenderTexture.active;
+					RenderTexture.active = portalCompositeOcclusionData[bitsetMaxMip];
+					occlusionReadbackTex.ReadPixels(new Rect(0, 0, 1, 1), 0, 0, recalculateMipMaps: false);
+					RenderTexture.active = prevActive;
+					Color32 c = occlusionReadbackTex.GetRawTextureData<Color32>()[0];
+					occlusionBitset = (ulong)c.r | ((ulong)c.g << 8) | ((ulong)c.b << 16) | ((ulong)c.a << 24);
+					UpdateOcclusionBurst(ref this.onscreenPortalData, occlusionBitset, ref portalVisibility, OCCLUSION_MAX_BITS);
+				}
+#else
 				if (!occlusionReadback.done)
 				{
 					occlusionReadback.WaitForCompletion();
 				}
-				UpdateOcclusionBurst(ref this.onscreenPortalData, MonoSingleton<PortalManagerV2>.Instance.render.occlusionBitset, ref portalVisibility);
-			}
+				UpdateOcclusionBurst(ref this.onscreenPortalData, MonoSingleton<PortalManagerV2>.Instance.render.occlusionBitset, ref portalVisibility, OCCLUSION_MAX_BITS);
 #endif
-			if (scene == null || !scene.nativeScene.valid || !scene.nativeScene.renderPortals.IsCreated || scene.nativeScene.renderPortals.Length == 0)
-			{
-				return;
 			}
 			RenderData* unsafeReadOnlyPtr = renderDatas.GetUnsafeReadOnlyPtr();
 			NativePortal* unsafeReadOnlyPtr2 = scene.nativeScene.renderPortals.GetUnsafeReadOnlyPtr();
@@ -1208,7 +1254,8 @@ namespace ULTRAKILL.Portal
 						recursionPortalDraw.SetViewProjectionMatrices(renderData.enterViewMatrix, defaultProjectionMatrix);
 					}
 					int depthSortedIndex = onscreenPortalData.depthSortedIndex;
-					recursionPortalDraw.SetGlobalFloat(skipOcclusionDiscardID, (depthSortedIndex >= 64) ? 1f : 0f);
+					recursionPortalDraw.SetGlobalFloat(portalBitMaxValueID, OCCLUSION_BIT_SCALE);
+					recursionPortalDraw.SetGlobalFloat(skipOcclusionDiscardID, (depthSortedIndex >= OCCLUSION_MAX_BITS) ? 1f : 0f);
 					recursionPortalDraw.SetGlobalVector(portalDrawBitID, IndexToBitMask(depthSortedIndex));
 					recursionPortalDraw.DrawMesh(totalPortalMesh, identity, portalCompositeMaterial, handleIndex + 1, 4);
 					int num2 = ((nativePortal.handle.side == PortalSide.Enter) ? 1 : (-1));
@@ -1389,11 +1436,7 @@ namespace ULTRAKILL.Portal
 
 		internal void SetPortalOcclusion(bool enabled)
 		{
-#if UNITY_WEBGL
-			doOcclusionPass = false;
-#else
 			doOcclusionPass = enabled;
-#endif
 		}
 
 		internal void GetOcclusionResults()
@@ -1740,7 +1783,7 @@ namespace ULTRAKILL.Portal
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		[BurstCompile(CompileSynchronously = true, DisableSafetyChecks = true)]
-		internal unsafe static void UpdateOcclusionBurst_0024BurstManaged([NoAlias] ref NativeList<OnscreenPortalData> data, ulong bitset, [NoAlias] ref NativeArray<bool> visibility)
+		internal unsafe static void UpdateOcclusionBurst_0024BurstManaged([NoAlias] ref NativeList<OnscreenPortalData> data, ulong bitset, [NoAlias] ref NativeArray<bool> visibility, int maxTrackedBits)
 		{
 			int length = data.Length;
 			OnscreenPortalData* unsafeReadOnlyPtr = data.GetUnsafeReadOnlyPtr();
@@ -1748,18 +1791,23 @@ namespace ULTRAKILL.Portal
 			for (int i = 0; i < length; i++)
 			{
 				int depthSortedIndex = unsafeReadOnlyPtr[i].depthSortedIndex;
-				if (depthSortedIndex < 64)
+				if (depthSortedIndex < maxTrackedBits)
 				{
-					unsafePtr[i] = (bitset & (ulong)(1L << depthSortedIndex)) != 0;
+					unsafePtr[i] = (bitset & (1UL << depthSortedIndex)) != 0;
 					continue;
 				}
 				int parentOnscreenIndex = unsafeReadOnlyPtr[i].parentOnscreenIndex;
 				bool flag = false;
 				for (int j = 0; j < 6; j++)
 				{
-					if (unsafeReadOnlyPtr[parentOnscreenIndex].depthSortedIndex < 64)
+					if (parentOnscreenIndex < 0 || parentOnscreenIndex >= length)
 					{
-						unsafePtr[i] = (bitset & (ulong)(1L << unsafeReadOnlyPtr[parentOnscreenIndex].depthSortedIndex)) != 0;
+						break;
+					}
+					int pIdx = unsafeReadOnlyPtr[parentOnscreenIndex].depthSortedIndex;
+					if (pIdx < maxTrackedBits)
+					{
+						unsafePtr[i] = (bitset & (1UL << pIdx)) != 0;
 						flag = true;
 						break;
 					}
